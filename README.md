@@ -149,7 +149,7 @@ GROUP38_CENG313/
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
-│   ├── models.py                      # Feature extraction, matching, clustering, baseline pipeline
+│   ├── models.py                      # SIFT/ORB baseline, ALIKED + LightGlue, MAGSAC, adjacency, Louvain
 │   └── utils.py                       # Metrics, multi-subset evaluation, plotting
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
