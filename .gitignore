@@ -1,0 +1,29 @@
+# Competition data must never be committed (Kaggle rules and file size).
+data/
+
+# Kaggle credentials
+kaggle.json
+.kaggle/
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+
+# Model weights and large intermediate outputs
+*.pt
+*.pth
+*.ckpt
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

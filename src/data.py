@@ -1,4 +1,23 @@
-"""Data loading, downloading, dataset-selection, and camera-pose helpers."""
+"""Data loading, downloading, dataset-selection, subset-loading, and camera-pose helpers.
+
+Validation subsets share one table format (the *subset schema*), so the
+baseline evaluation treats single-dataset subsets such as ``stairs`` and
+mixed subsets such as ``noisy_subset`` in exactly the same way:
+
+=============  ==========================================================
+Column         Meaning
+=============  ==========================================================
+``dataset``    Competition dataset the image comes from.
+``scene``      Ground-truth scene label (``"outliers"`` for outliers).
+``image``      Image file name inside ``<image_root>/<dataset>/``.
+``image_id``   ``"<dataset>/<image>"``; unique across datasets.
+``scene_id``   ``"<dataset>/<scene>"``, or ``"outliers"`` for outliers.
+``image_path`` Path of the image file.
+=============  ==========================================================
+
+The ``noisy_subset`` itself is created by a separate module; this module only
+loads its split file through :func:`load_subset_split`.
+"""
 
 import os
 import shutil
@@ -9,6 +28,12 @@ import numpy as np
 import pandas as pd
 
 COMPETITION = "image-matching-challenge-2025"
+
+# Label the competition uses for images that belong to no scene.
+OUTLIER_LABEL = "outliers"
+
+# Columns every subset split file must provide.
+REQUIRED_SUBSET_COLUMNS = ("dataset", "scene", "image")
 
 
 def load_labels(labels_path):
@@ -129,3 +154,162 @@ def flatten_dataset_images(folder, dataset, image_names):
             f"Missing {len(missing)} images in {folder}; examples: {missing[:3]}"
         )
     return folder
+
+
+# ---------------------------------------------------------------------------
+# Validation subsets (shared subset schema)
+# ---------------------------------------------------------------------------
+
+def to_subset_schema(df, image_root):
+    """Convert a labels table to the subset schema described in the module docstring.
+
+    Existing ``image_id``, ``scene_id`` and ``image_path`` columns are kept;
+    missing ones are derived from ``dataset``, ``scene`` and ``image``.
+    """
+    missing = [column for column in REQUIRED_SUBSET_COLUMNS if column not in df.columns]
+    if missing:
+        raise ValueError(f"Subset table is missing required columns: {missing}")
+
+    out = df.copy().reset_index(drop=True)
+    if "image_id" not in out.columns:
+        out["image_id"] = out["dataset"] + "/" + out["image"]
+    if "scene_id" not in out.columns:
+        is_outlier = out["scene"] == OUTLIER_LABEL
+        out["scene_id"] = np.where(
+            is_outlier, OUTLIER_LABEL, out["dataset"] + "/" + out["scene"].astype(str)
+        )
+    if "image_path" not in out.columns:
+        out["image_path"] = [
+            os.path.join(image_root, dataset, image)
+            for dataset, image in zip(out["dataset"], out["image"])
+        ]
+    if out["image_id"].duplicated().any():
+        raise ValueError("Subset contains duplicated image identifiers.")
+    return out
+
+
+def subset_from_datasets(df, dataset_names, image_root):
+    """Build a validation subset that contains every image of the given datasets."""
+    selected = select_datasets(df, dataset_names)
+    if selected.empty:
+        raise ValueError(f"No images found for datasets {list(dataset_names)}.")
+    return to_subset_schema(selected, image_root)
+
+
+def load_subset_split(split_csv, image_root):
+    """Load a validation subset from a split file (interface for ``noisy_subset``).
+
+    The split file is produced by the subset-construction module and must
+    contain at least the ``dataset``, ``scene`` and ``image`` columns. Images
+    are expected under ``<image_root>/<dataset>/<image>`` unless the file
+    already provides an ``image_path`` column.
+    """
+    return to_subset_schema(pd.read_csv(split_csv), image_root)
+
+
+def subset_inputs(subset_df):
+    """Return ``(image_ids, path_lookup, scene_map)`` for the baseline pipeline."""
+    image_ids = subset_df["image_id"].tolist()
+    path_lookup = dict(zip(subset_df["image_id"], subset_df["image_path"]))
+    scene_map = dict(zip(subset_df["image_id"], subset_df["scene_id"]))
+    return image_ids, path_lookup, scene_map
+
+
+def check_subset_files(subset_df):
+    """Return the identifiers of subset images whose files are missing."""
+    return [
+        image_id for image_id, path in zip(subset_df["image_id"], subset_df["image_path"])
+        if not os.path.isfile(path)
+    ]
+
+
+# ---------------------------------------------------------------------------
+# Synthetic data for local smoke tests
+# ---------------------------------------------------------------------------
+
+def _random_texture(rng, height, width):
+    """Create a textured RGB image with shapes that SIFT can detect and match."""
+    import cv2
+
+    canvas = rng.integers(0, 60, (height, width, 3), dtype=np.uint8)
+    for _ in range(140):
+        color = tuple(int(c) for c in rng.integers(0, 256, 3))
+        x, y = int(rng.integers(0, width)), int(rng.integers(0, height))
+        if rng.random() < 0.5:
+            cv2.circle(canvas, (x, y), int(rng.integers(4, 30)), color, -1)
+        else:
+            cv2.rectangle(canvas, (x, y),
+                          (x + int(rng.integers(-40, 40)), y + int(rng.integers(-40, 40))),
+                          color, -1)
+    return cv2.GaussianBlur(canvas, (3, 3), 0)
+
+
+def _random_view(rng, texture, width, height, strength=0.08):
+    """Warp a texture with a random homography to imitate a new viewpoint."""
+    import cv2
+
+    tex_h, tex_w = texture.shape[:2]
+    corners = np.float32([[0, 0], [tex_w, 0], [tex_w, tex_h], [0, tex_h]])
+    jitter = rng.uniform(-strength, strength, (4, 2)) * [tex_w, tex_h]
+    homography = cv2.getPerspectiveTransform(corners, np.float32(corners + jitter))
+    warped = cv2.warpPerspective(texture, homography, (tex_w, tex_h),
+                                 borderMode=cv2.BORDER_REFLECT)
+    return cv2.resize(warped, (width, height), interpolation=cv2.INTER_AREA)
+
+
+def make_synthetic_subsets(out_dir, image_size=(480, 360), seed=0):
+    """Create synthetic stand-ins for the three validation subsets.
+
+    This is used only for local smoke tests when the Kaggle images are not
+    available. Each scene is a random planar texture and each of its images is
+    the texture seen through a random homography, so same-scene images share
+    matchable SIFT features while different scenes do not.
+
+    The generated subsets mirror the real ones in structure:
+
+    - ``stairs``: one dataset with two scenes.
+    - ``imc2023_haiper``: one dataset with three scenes.
+    - ``noisy_subset``: both datasets plus unrelated outlier images, written
+      as a split CSV and loaded through :func:`load_subset_split`, exactly as
+      the real split file would be.
+
+    Returns
+    -------
+    dict
+        Maps the subset name to a table in the subset schema.
+    """
+    import cv2
+
+    rng = np.random.default_rng(seed)
+    width, height = image_size
+    image_root = os.path.join(out_dir, "train")
+    layout = {
+        "stairs": {"stairs_split_1": 6, "stairs_split_2": 5},
+        "imc2023_haiper": {"fountain": 6, "bike": 4, "chairs": 4},
+        "synthetic_other": {OUTLIER_LABEL: 4},
+    }
+
+    rows = []
+    for dataset, scenes in layout.items():
+        folder = os.path.join(image_root, dataset)
+        os.makedirs(folder, exist_ok=True)
+        for scene, count in scenes.items():
+            texture = _random_texture(rng, int(height * 1.2), int(width * 1.2))
+            for index in range(count):
+                if scene == OUTLIER_LABEL:  # Every outlier gets its own texture.
+                    texture = _random_texture(rng, int(height * 1.2), int(width * 1.2))
+                image = _random_view(rng, texture, width, height)
+                name = f"{scene}_{index:03d}.png"
+                cv2.imwrite(os.path.join(folder, name), cv2.cvtColor(image, cv2.COLOR_RGB2BGR))
+                rows.append({"dataset": dataset, "scene": scene, "image": name})
+
+    labels = pd.DataFrame(rows)
+    split_path = os.path.join(out_dir, "splits", "noisy_subset.csv")
+    os.makedirs(os.path.dirname(split_path), exist_ok=True)
+    labels.to_csv(split_path, index=False)
+
+    return {
+        "stairs": subset_from_datasets(labels, ["stairs"], image_root),
+        "imc2023_haiper": subset_from_datasets(labels, ["imc2023_haiper"], image_root),
+        "noisy_subset": load_subset_split(split_path, image_root),
+    }

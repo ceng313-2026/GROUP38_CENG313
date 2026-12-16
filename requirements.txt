@@ -1,0 +1,27 @@
+# Python packages used by GROUP38_CENG313.
+# Pinned versions were tested locally (Python 3.11) and are available for Google Colab (Python 3.12).
+# On Colab, torch is preinstalled with CUDA support and should not be reinstalled.
+
+# Core scientific stack
+numpy>=1.26
+pandas>=2.2
+scikit-learn>=1.5
+matplotlib>=3.8
+Pillow>=10.0
+
+# Classical features (SIFT, ORB) and image I/O
+opencv-python-headless==5.1.0.95
+
+# Graph construction and Louvain community detection
+networkx==3.6.1
+python-louvain==0.16
+
+# Learned local features (ALIKED) and matching (LightGlue)
+torch>=2.3
+kornia==0.9.2
+
+# Structure-from-Motion
+pycolmap==4.2.1
+
+# Kaggle API for downloading the competition data
+kaggle>=1.6

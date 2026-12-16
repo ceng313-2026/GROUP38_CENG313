@@ -141,14 +141,18 @@ Overall, SIFT-based feature matching provides a stronger baseline for the select
 
 ```text
 GROUP38_CENG313/
-├── README.md
-├── notebooks/
-│   └── Assignment1_eda_baseline.ipynb
-└── src/
-    ├── __init__.py
-    ├── data.py
-    ├── models.py
-    └── utils.py
+├── README.md                          # Group, members, competition, how to run, scores
+├── requirements.txt                   # Python packages (pinned for Colab)
+├── .gitignore                         # Excludes data/ and local artifacts
+├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and baselines
+├── assignment2_solution.ipynb         # Assignment 2: improved solution
+├── src/
+│   ├── __init__.py
+│   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
+│   ├── models.py                      # Feature extraction, matching, clustering, baseline pipeline
+│   └── utils.py                       # Metrics, multi-subset evaluation, plotting
+├── data/                              # Not committed (Kaggle rules and file size)
+└── submissions/                       # Kaggle submission score screenshots
 ```
 
 The notebook contains the EDA, both baseline implementations, evaluation metrics, comparison tables, and visualizations.
@@ -170,7 +174,7 @@ The notebook is designed to run in **Google Colab** with Python. Main libraries:
 
 ### Execution Instructions
 
-1. Open the [Assignment 1 notebook](notebooks/Assignment1_eda_baseline.ipynb) on GitHub, or open it in Google Colab.
+1. Open the [Assignment 1 notebook](assignment1_eda_baseline.ipynb) on GitHub, or open it in Google Colab.
 2. Connect to a Google Colab runtime.
 3. Make sure the training dataset is available in Google Drive at:
 
@@ -187,6 +191,13 @@ The notebook is designed to run in **Google Colab** with Python. Main libraries:
 8. Review the generated evaluation tables and comparison charts.
 
 > **Note:** The notebook uses Google Drive data paths for the EDA and Kaggle downloads for the baseline experiments. Configure the required data and authentication before running the corresponding sections.
+
+### Assignment 2 Notebook
+
+1. Open [`assignment2_solution.ipynb`](assignment2_solution.ipynb) in Google Colab and select a GPU runtime.
+2. Run the setup section: it installs the pinned packages (`kornia`, `pycolmap`, `opencv-python-headless`, `networkx`, `python-louvain`) and verifies ALIKED and LightGlue on the GPU.
+3. Place `train_labels.csv` and the `train/<dataset>/` image folders in `DATA_DIR` (default: `/content/drive/MyDrive/CENG313_Project/data`), and the `noisy_subset` split file in `DATA_DIR/splits/noisy_subset.csv`.
+4. If `train_labels.csv` is not found, the notebook runs in smoke-test mode on synthetic images; these scores only confirm that the code runs.
 
 ## 10. Progress Log
 

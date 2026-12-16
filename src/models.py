@@ -1,6 +1,7 @@
 """Baseline models: feature extraction, matching, and graph clustering."""
 
 import os
+import time
 from itertools import combinations
 
 import cv2
@@ -8,10 +9,18 @@ import networkx as nx
 import pandas as pd
 
 
-def _extract_features(detector, image_names, image_folder):
+def _extract_features(detector, image_names, image_folder=None, path_lookup=None):
+    """Run ``detector`` on every image.
+
+    Image files are located either as ``image_folder/<name>`` or, for subsets
+    that mix several datasets, through ``path_lookup[name]``.
+    """
     features = {}
     for name in image_names:
-        image_path = os.path.join(image_folder, name)
+        if path_lookup is not None:
+            image_path = path_lookup[name]
+        else:
+            image_path = os.path.join(image_folder, name)
         image = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
         if image is None:
             raise FileNotFoundError(f"Image not found: {image_path}")
@@ -20,14 +29,16 @@ def _extract_features(detector, image_names, image_folder):
     return features
 
 
-def extract_sift_features(image_names, image_folder, nfeatures=1000):
+def extract_sift_features(image_names, image_folder=None, nfeatures=1000, path_lookup=None):
     """Extract SIFT keypoints and descriptors from grayscale images."""
-    return _extract_features(cv2.SIFT_create(nfeatures=nfeatures), image_names, image_folder)
+    return _extract_features(cv2.SIFT_create(nfeatures=nfeatures), image_names,
+                             image_folder, path_lookup)
 
 
-def extract_orb_features(image_names, image_folder, nfeatures=1000):
+def extract_orb_features(image_names, image_folder=None, nfeatures=1000, path_lookup=None):
     """Extract ORB keypoints and binary descriptors from grayscale images."""
-    return _extract_features(cv2.ORB_create(nfeatures=nfeatures), image_names, image_folder)
+    return _extract_features(cv2.ORB_create(nfeatures=nfeatures), image_names,
+                             image_folder, path_lookup)
 
 
 def _match_all_pairs(matcher, image_names, features, ratio):
@@ -76,3 +87,57 @@ def cluster_images(image_names, pairs_df, min_matches=20, resolution=1.0, seed=4
         graph, weight="weight", resolution=resolution, seed=seed
     )
     return graph, clusters
+
+
+# ---------------------------------------------------------------------------
+# End-to-end baseline pipeline
+# ---------------------------------------------------------------------------
+
+BASELINE_METHODS = {
+    "SIFT": (extract_sift_features, match_sift_features),
+    "ORB": (extract_orb_features, match_orb_features),
+}
+
+
+def run_baseline(image_ids, path_lookup, method="SIFT", nfeatures=1000, ratio=0.75,
+                 min_matches=20, resolution=1.0, seed=42, postprocess=None):
+    """Run the feature-matching baseline on one validation subset.
+
+    Pipeline: local features (SIFT or ORB) -> ratio-test matching of all image
+    pairs -> weighted match graph -> weighted Louvain communities.
+
+    Parameters
+    ----------
+    image_ids : list of str
+        Identifiers of the subset images.
+    path_lookup : dict
+        Maps every identifier to its image file.
+    method : {"SIFT", "ORB"}
+        Feature extractor and matcher pair.
+    nfeatures, ratio, min_matches, resolution, seed
+        Parameters of the Assignment 1 baseline.
+    postprocess : callable or None
+        Optional ``postprocess(graph, clusters) -> clusters`` hook applied after
+        clustering, for example an outlier filter supplied by another module.
+
+    Returns
+    -------
+    dict
+        ``graph``, ``clusters``, ``pairs`` (match counts of all pairs) and
+        ``runtime_seconds``.
+    """
+    if method not in BASELINE_METHODS:
+        raise ValueError(f"Unknown method '{method}'. Choose from {list(BASELINE_METHODS)}.")
+    extract, match = BASELINE_METHODS[method]
+
+    start = time.perf_counter()
+    features = extract(image_ids, nfeatures=nfeatures, path_lookup=path_lookup)
+    pairs = match(image_ids, features, ratio=ratio)
+    graph, clusters = cluster_images(
+        image_ids, pairs, min_matches=min_matches, resolution=resolution, seed=seed
+    )
+    if postprocess is not None:
+        clusters = postprocess(graph, clusters)
+    runtime = time.perf_counter() - start
+
+    return {"graph": graph, "clusters": clusters, "pairs": pairs, "runtime_seconds": runtime}
