@@ -5,57 +5,59 @@
 ![Python](https://img.shields.io/badge/Python-3-yellow)
 ![Platform](https://img.shields.io/badge/Platform-Google%20Colab-orange)
 
-> **Course:** CENG313  |  **Project:** Kaggle Image Matching Challenge 2025  |  **Group:** 38
+> **Course:** CENG313 &nbsp;|&nbsp; **Project:** Kaggle Image Matching Challenge 2025 &nbsp;|&nbsp; **Group:** 38
 
 ## Table of Contents
 
 1. [Project Overview](#1-project-overview)
-2. [Team Members](#2-team-members)
-3. [Dataset](#3-dataset)
+2. [Group Information](#2-group-information)
+3. [Dataset Summary](#3-dataset-summary)
 4. [Assignment 1 — Exploratory Data Analysis](#4-assignment-1--exploratory-data-analysis)
 5. [Assignment 1 — Baseline Models](#5-assignment-1--baseline-models)
-6. [Evaluation Metrics](#6-evaluation-metrics)
-7. [Experimental Results](#7-experimental-results)
-8. [Repository Structure](#8-repository-structure)
-9. [How to Run Assignment 1](#9-how-to-run-assignment-1)
-10. [Progress Log](#10-progress-log)
-11. [Kaggle Submission History](#11-kaggle-submission-history)
-12. [Next Steps](#12-next-steps)
+6. [Assignment 2 — Method Pipeline](#6-assignment-2--method-pipeline)
+7. [Evaluation Metrics](#7-evaluation-metrics)
+8. [Experiment Results](#8-experiment-results)
+9. [Repository Structure](#9-repository-structure)
+10. [Setup and How to Run](#10-setup-and-how-to-run)
+11. [Progress Log](#11-progress-log)
+12. [Kaggle Submission History](#12-kaggle-submission-history)
 
 ---
 
 ## 1. Project Overview
 
-This project is based on the [Kaggle Image Matching Challenge 2025](https://www.kaggle.com/competitions/image-matching-challenge-2025).
+This project is based on the [Kaggle Image Matching Challenge 2025](https://www.kaggle.com/competitions/image-matching-challenge-2025). The challenge consists of two tasks: grouping a mixed collection of images into the scenes they show (images that belong to no scene are outliers), and estimating the camera pose (rotation `R` and translation `t`) of every image within its scene.
 
-The challenge involves identifying images that belong to the same scene and estimating camera poses. Our work is organized into two assignments:
+| Assignment | Notebook | Focus |
+|---|---|---|
+| **Assignment 1** | [`assignment1_eda_baseline.ipynb`](assignment1_eda_baseline.ipynb) | Exploratory data analysis and feature-based clustering baselines (SIFT and ORB). |
+| **Assignment 2** | [`assignment2_solution.ipynb`](assignment2_solution.ipynb) | Improved pipeline with learned matching and geometric verification, compared with the Assignment 1 baseline. |
 
-| Assignment | Focus |
-|---|---|
-| **Assignment 1** | EDA and baseline models: explore the training data, implement feature-based image clustering methods, and evaluate their performance. |
-| **Assignment 2** | Proposed solution: develop an improved approach and compare it with the Assignment 1 baselines. |
+## 2. Group Information
 
-> This README documents the implemented **Assignment 1** work.
-
-## 2. Team Members
+**Group ID:** 38 &nbsp;|&nbsp; **Repository:** `ceng313-2026/GROUP38_CENG313`
 
 | Name | Student ID | GitHub | Main Contribution |
 |---|---|---|---|
 | Şeyma Nur Dağdelen | 24118080036 | [@seyma26n](https://github.com/seyma26n) | Exploratory Data Analysis (EDA) |
 | Umida Salyyeva | 23118080411 | [@Umida0105](https://github.com/Umida0105) | Baseline Models and Evaluation |
 
-## 3. Dataset
+## 3. Dataset Summary
 
-We use the training data from the Image Matching Challenge 2025. It contains images captured from different scenes, together with scene labels and camera pose information (rotation matrices and translation vectors).
+We use the training data of the Image Matching Challenge 2025, which contains images of several datasets with scene labels and camera poses (rotation matrices and translation vectors). The data is not stored in this repository (Kaggle rules and file size); see [Section 10](#10-setup-and-how-to-run).
 
-The exploratory analysis covers the whole training dataset, while the baseline experiments focus on two selected subsets:
+The experiments use three validation subsets:
 
-| Dataset | Number of Images | Ground-Truth Scenes |
-|---|---:|---:|
-| Stairs | 51 | 2 |
-| imc2023_haiper | 54 | 3 |
+| Subset | Images | Ground-Truth Scenes | Purpose |
+|---|---:|---:|---|
+| `stairs` | 51 | 2 | Repetitive structures |
+| `imc2023_haiper` | 54 | 3 | Visually similar scenes |
+| `noisy_subset` | *Placeholder* | *Placeholder* | `stairs` + `imc2023_haiper` + unrelated outlier images |
 
 > **Note:** Ground-truth scene labels are used **only** to evaluate the predicted clusters. They are never provided to the clustering algorithms.
+
+<!-- PLACEHOLDER (Şeyma Nur Dağdelen): dataset summary and noisy_subset construction. -->
+> **Placeholder — Dataset summary and `noisy_subset` construction (Şeyma Nur Dağdelen).** Description of the `noisy_subset` (selected outlier images, random seed, split file) and the final image and scene counts.
 
 ## 4. Assignment 1 — Exploratory Data Analysis
 
@@ -101,7 +103,35 @@ We implemented two feature-based image clustering baselines built on local featu
 
 Both baselines share the same clustering approach, so the comparison isolates the effect of **SIFT-based vs. ORB-based** feature matching.
 
-## 6. Evaluation Metrics
+## 6. Assignment 2 — Method Pipeline
+
+The Assignment 2 pipeline keeps the weighted Louvain clustering of Assignment 1 and replaces the stages that caused its errors (false links between visually similar scenes and missed links across viewpoint changes):
+
+```text
+images
+  -> global retrieval (DINOv2): top-k candidate pairs          [teammate module; all pairs if unavailable]
+  -> ALIKED keypoints + LightGlue matching                      src/models.py: LocalFeatureMatcher
+  -> MAGSAC++ fundamental-matrix verification                   src/models.py: verify_pairs
+  -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
+  -> weighted Louvain communities                               src/models.py: cluster_from_adjacency
+  -> outlier filtering, 3D reconstruction (pycolmap) and submission   [teammate modules]
+```
+
+| Stage | Assignment 1 baseline | Assignment 2 pipeline |
+|---|---|---|
+| Candidate pairs | all pairs | top-k pairs from global retrieval |
+| Local features | SIFT | ALIKED (`kornia`) |
+| Matching | FLANN + ratio test | LightGlue (`kornia`) |
+| Verification | none | MAGSAC++ (`cv2.USAC_MAGSAC`, 1 px, confidence 0.999) |
+| Edge weight | good-match count (≥ 20) | verified inlier count (≥ `min_inliers`) |
+| Clustering | weighted Louvain | weighted Louvain |
+
+- **ALIKED + LightGlue.** ALIKED computes keypoints and 128-dimensional descriptors with a light network; LightGlue matches two feature sets with a transformer that attends to both images jointly, instead of applying a fixed distance ratio.
+- **MAGSAC++ verification.** Correct matches of one rigid scene satisfy one epipolar geometry `x2ᵀ F x1 = 0`; accidental matches between different scenes do not. Only verified inliers are counted.
+- **Weighted adjacency matrix.** `A[i, j]` is the number of verified inliers of images `i` and `j` if it reaches `min_inliers`, and `0` otherwise. The same Louvain clustering as in Assignment 1 is applied, so the comparison isolates the matching and verification stages.
+- **Interfaces.** Candidate pairs enter as a table with the columns `image1` and `image2`; an optional `resize_fn(image) -> (resized, scale)` controls the input resolution; an optional `postprocess(graph, clusters)` hook receives the clusters for outlier filtering.
+
+## 7. Evaluation Metrics
 
 | Metric | Description |
 |---|---|
@@ -110,9 +140,11 @@ Both baselines share the same clustering approach, so the comparison isolates th
 | **Pairwise Recall** | Fraction of actual same-scene image pairs that are successfully grouped together. |
 | **Pairwise F1-score** | Harmonic mean of pairwise precision and recall. |
 
-## 7. Experimental Results
+Outlier images belong to no scene: for the ARI each outlier forms its own group, and two outliers are never counted as a correct same-scene pair.
 
-### 7.1 Baseline Comparison
+## 8. Experiment Results
+
+### 8.1 Assignment 1 Baseline Results (SIFT vs. ORB)
 
 | Dataset | Method | ARI | Precision | Recall | Pairwise F1 |
 |---|---|---:|---:|---:|---:|
@@ -121,7 +153,7 @@ Both baselines share the same clustering approach, so the comparison isolates th
 | Haiper | SIFT | **0.6650** | 0.6657 | **1.0000** | **0.7993** |
 | Haiper | ORB | 0.1835 | **1.0000** | 0.1444 | 0.2523 |
 
-### 7.2 Discussion
+#### Discussion
 
 - **SIFT outperformed ORB on both datasets** in terms of ARI and Pairwise F1-score.
 - On **Stairs**, SIFT reached an ARI of 0.4559 versus 0.2329 for ORB.
@@ -137,7 +169,41 @@ Both baselines share the same clustering approach, so the comparison isolates th
 
 Overall, SIFT-based feature matching provides a stronger baseline for the selected clustering experiments, and these results serve as reference points for developing and evaluating improved methods in Assignment 2.
 
-## 8. Repository Structure
+### 8.2 Assignment 2: Main Comparison on the Three Validation Subsets
+
+Final numbers are filled in after the run of [`assignment2_solution.ipynb`](assignment2_solution.ipynb) on the real data with the ALIKED + LightGlue backend on a Colab GPU (`min_inliers = 15`).
+
+| Subset | Pipeline | ARI | Precision | Recall | Pairwise F1 | Runtime (s) |
+|---|---|---:|---:|---:|---:|---:|
+| stairs | A1: SIFT + FLANN → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| stairs | A2: Top-k + ALIKED + LightGlue + MAGSAC → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| imc2023_haiper | A1: SIFT + FLANN → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| imc2023_haiper | A2: Top-k + ALIKED + LightGlue + MAGSAC → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| noisy_subset | A1: SIFT + FLANN → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| noisy_subset | A2: Top-k + ALIKED + LightGlue + MAGSAC → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+
+### 8.3 Ablation: `min_inliers` Threshold
+
+Effect of the minimum number of verified inliers per graph edge. *False edges* connect images of different scenes; *merged clusters* contain two or more real scenes.
+
+| Subset | `min_inliers` | Clusters | False Edges | Merged Clusters | ARI | Pairwise F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| stairs | 15 / 25 / 40 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| imc2023_haiper | 15 / 25 / 40 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| noisy_subset | 15 / 25 / 40 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+
+**Selected threshold:** *Placeholder* (the value with the highest ARI and pairwise F1; the lower value is preferred on ties).
+
+<!-- PLACEHOLDER (Şeyma Nur Dağdelen): resolution ablation, error analysis and SfM results. -->
+### 8.4 Teammate Experiments
+
+> **Placeholder — Resolution ablation (512 px vs. 1024 px), error analysis, and 3D reconstruction results (Şeyma Nur Dağdelen).**
+
+| Experiment | Setting | ARI | Pairwise F1 | Runtime (s) | Notes |
+|---|---|---:|---:|---:|---|
+| *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+
+## 9. Repository Structure
 
 ```text
 GROUP38_CENG313/
@@ -150,29 +216,34 @@ GROUP38_CENG313/
 │   ├── __init__.py
 │   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
 │   ├── models.py                      # SIFT/ORB baseline, ALIKED + LightGlue, MAGSAC, adjacency, Louvain
-│   └── utils.py                       # Metrics, multi-subset evaluation, plotting
+│   └── utils.py                       # Metrics, comparisons, min_inliers ablation, plotting
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
 
-The notebook contains the EDA, both baseline implementations, evaluation metrics, comparison tables, and visualizations.
+The notebooks tell the story of the experiments; all reusable code is in `src/` and is imported by both notebooks.
 
-## 9. How to Run Assignment 1
+## 10. Setup and How to Run
 
-### Requirements
+### 10.1 Environment
 
-The notebook is designed to run in **Google Colab** with Python. Main libraries:
+Both notebooks are designed for **Google Colab**; Assignment 2 should use a **GPU runtime**. For a local environment:
 
-- NumPy
-- Pandas
-- Matplotlib
-- Pillow
-- OpenCV
-- NetworkX
-- Scikit-learn
-- Kaggle API
+```bash
+pip install -r requirements.txt
+```
 
-### Execution Instructions
+Pinned versions: `kornia==0.9.2` (ALIKED, LightGlue), `pycolmap==4.2.1`, `opencv-python-headless==5.1.0.95`, `networkx==3.6.1`, `python-louvain==0.16`. On Colab, PyTorch with CUDA is preinstalled and is not reinstalled.
+
+**Data.** Download the competition data from Kaggle (the competition rules must be accepted first), for example with the Kaggle API:
+
+```bash
+kaggle competitions download -c image-matching-challenge-2025 -p data/
+```
+
+The notebooks expect `train_labels.csv` and `train/<dataset>/` image folders in `DATA_DIR` (default on Colab: `/content/drive/MyDrive/CENG313_Project/data`).
+
+### 10.2 Assignment 1 Notebook
 
 1. Open the [Assignment 1 notebook](assignment1_eda_baseline.ipynb) on GitHub, or open it in Google Colab.
 2. Connect to a Google Colab runtime.
@@ -192,31 +263,35 @@ The notebook is designed to run in **Google Colab** with Python. Main libraries:
 
 > **Note:** The notebook uses Google Drive data paths for the EDA and Kaggle downloads for the baseline experiments. Configure the required data and authentication before running the corresponding sections.
 
-### Assignment 2 Notebook
+### 10.3 Assignment 2 Notebook
 
 1. Open [`assignment2_solution.ipynb`](assignment2_solution.ipynb) in Google Colab and select a GPU runtime.
-2. Run the setup section: it installs the pinned packages (`kornia`, `pycolmap`, `opencv-python-headless`, `networkx`, `python-louvain`) and verifies ALIKED and LightGlue on the GPU.
-3. Place `train_labels.csv` and the `train/<dataset>/` image folders in `DATA_DIR` (default: `/content/drive/MyDrive/CENG313_Project/data`), and the `noisy_subset` split file in `DATA_DIR/splits/noisy_subset.csv`.
-4. If `train_labels.csv` is not found, the notebook runs in smoke-test mode on synthetic images; these scores only confirm that the code runs.
+2. Run Section 1: it installs the pinned packages and verifies ALIKED and LightGlue on the GPU.
+3. Make sure `DATA_DIR` contains the data and that the `noisy_subset` split file is available at `DATA_DIR/splits/noisy_subset.csv`.
+4. Select *Runtime → Run all*. Result tables and figures are saved to `DATA_DIR/results/`.
+5. If `train_labels.csv` is not found, the notebook runs in **smoke-test mode** on synthetic images with a CPU fallback matcher; these outputs only confirm that the code runs and are not results.
 
-## 10. Progress Log
+## 11. Progress Log
 
-| Milestone | Work Completed |
-|---|---|
-| Project setup | Selected Image Matching Challenge 2025 and organized the team repository |
-| Data exploration | Examined dataset structure, quality, image distribution, scenes, and outliers |
-| Visual analysis | Analyzed image resolutions, visual similarities, and camera pose information |
-| Baseline 1 | Implemented SIFT, FLANN matching, and weighted Louvain clustering |
-| Baseline 2 | Implemented ORB, BFMatcher, and weighted Louvain clustering |
-| Evaluation | Calculated ARI, Pairwise Precision, Recall, and F1-score |
-| Comparison | Compared SIFT and ORB results using tables and graphs |
+The log is derived from the commit history of this repository.
 
-## 11. Kaggle Submission History
+| Date | Member | Milestone |
+|---|---|---|
+| 2026-11-07 | Şeyma Nur Dağdelen | Repository created |
+| 2026-11-09 | Şeyma Nur Dağdelen | Initial EDA and baseline analysis notebook |
+| 2026-11-09 | Umida Salyyeva | SIFT and ORB baselines, evaluation, and README; reusable code moved to `src/` |
+| 2026-11-13 | Şeyma Nur Dağdelen | Assignment 1 notebook updated in Google Colab |
+| 2026-12-16 | Umida Salyyeva | Repository aligned with the course layout; baseline evaluation on three validation subsets; pinned Colab GPU setup |
+| 2026-12-16 | Umida Salyyeva | ALIKED + LightGlue matching, MAGSAC++ verification, weighted adjacency clustering |
+| 2026-12-16 | Umida Salyyeva | Main comparison (Assignment 1 vs. Assignment 2) and `min_inliers` ablation |
+| *Placeholder* | Şeyma Nur Dağdelen | `noisy_subset`, global retrieval, resolution ablation, error analysis, SfM and submission |
+| *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
-The Assignment 1 notebook documents experiments on selected training subsets rather than a Kaggle leaderboard submission. No leaderboard submission details are documented yet.
+<!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
+## 12. Kaggle Submission History
 
-If submissions are made, their dates, methods, and scores will be recorded here.
+> **Placeholder — Kaggle submission history (Şeyma Nur Dağdelen).** Screenshots of the submission scores are stored in [`submissions/`](submissions/).
 
-## 12. Next Steps
-
-Assignment 2 focuses on developing and evaluating a proposed solution for the Image Matching Challenge 2025. The Assignment 1 baselines provide the reference results for comparing future improvements.
+| Date | Notebook / Method | Public Score | Private Score | Notes |
+|---|---|---:|---:|---|
+| *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
