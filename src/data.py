@@ -359,3 +359,44 @@ def build_noisy_subset(
     # 3. Combine into a single DataFrame
     noisy_subset = pd.concat([main_df, outliers_df], ignore_index=True)
     return noisy_subset
+
+
+# Resizing Images -------------------------------------------------------------
+
+def load_and_resize_image(
+    image_path: str, max_size: int | None = None
+) -> tuple[np.ndarray, float]:
+    """
+    Load an image in RGB format. If max_size is provided, resize the image
+    while preserving its aspect ratio so that the longest side equals max_size.
+    Images already smaller than or equal to max_size are not upscaled.
+
+    Args:
+        image_path: Path to the image file.
+        max_size: Maximum length for the longest image dimension.
+            If None, keep the original resolution.
+
+    Returns:
+        image_rgb: Loaded (and optionally resized) image of shape (H, W, 3).
+        scale: Applied resize factor (new_size / original_size).
+            Divide resized keypoint coordinates by this value to map back
+            to the original image dimensions.
+    """
+    image_bgr = cv2.imread(str(image_path))
+    if image_bgr is None:
+        raise FileNotFoundError(f"Could not read image: {image_path}")
+
+    image_rgb = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)
+    h, w = image_rgb.shape[:2]
+
+    if max_size is None or max(h, w) <= max_size:
+        return image_rgb, 1.0
+
+    scale = max_size / max(h, w)
+    new_w = int(round(w * scale))
+    new_h = int(round(h * scale))
+
+    resized_rgb = cv2.resize(
+        image_rgb, (new_w, new_h), interpolation=cv2.INTER_AREA
+    )
+    return resized_rgb, scale
