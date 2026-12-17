@@ -313,3 +313,49 @@ def make_synthetic_subsets(out_dir, image_size=(480, 360), seed=0):
         "imc2023_haiper": subset_from_datasets(labels, ["imc2023_haiper"], image_root),
         "noisy_subset": load_subset_split(split_path, image_root),
     }
+
+
+# noisy_subset construction -------------------------------------------------------------
+
+def build_noisy_subset(
+    df_labels: pd.DataFrame,
+    n_outliers: int = 10,
+    seed: int = 42,
+    dataset_col: str = "dataset",
+    scene_col: str = "scene",
+) -> pd.DataFrame:
+    """
+    Combine the 'stairs' and 'imc2023_haiper' subsets and append outlier images
+    sampled from distinct external scenes (at most 1 image per scene) using a fixed seed.
+    """
+    target_datasets = ["stairs", "imc2023_haiper"]
+
+    # 1. Select the two main subsets while preserving original columns
+    main_df = df_labels[df_labels[dataset_col].isin(target_datasets)].copy()
+    main_df["gt_label"] = (
+        main_df[dataset_col].astype(str) + "__" + main_df[scene_col].astype(str)
+    )
+    main_df["is_outlier"] = False
+
+    # 2. Sample at most 1 image per (dataset, scene) pair from the external pool
+    other_df = df_labels[~df_labels[dataset_col].isin(target_datasets)].copy()
+    unique_scene_pool = (
+        other_df.sample(frac=1.0, random_state=seed)
+        .drop_duplicates(subset=[dataset_col, scene_col])
+        .copy()
+    )
+
+    if len(unique_scene_pool) < n_outliers:
+        raise ValueError(
+            f"Not enough unique external scenes: requested={n_outliers}, available={len(unique_scene_pool)}"
+        )
+
+    outliers_df = unique_scene_pool.head(n_outliers).copy()
+
+    # Assign unique labels so outliers are not treated as a single cluster in ARI / Pairwise F1
+    outliers_df["gt_label"] = [f"outlier_{i}" for i in range(len(outliers_df))]
+    outliers_df["is_outlier"] = True
+
+    # 3. Combine into a single DataFrame
+    noisy_subset = pd.concat([main_df, outliers_df], ignore_index=True)
+    return noisy_subset
