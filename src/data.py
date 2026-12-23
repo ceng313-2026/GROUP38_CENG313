@@ -354,6 +354,10 @@ def build_noisy_subset(
 
     outliers_df = unique_scene_pool.head(n_outliers).copy()
 
+    # keep the original scene label seperatly and mark images as outliers for shared subset schema 
+    outliers_df["original_scene"] = outliers_df[scene_col]
+    outliers_df[scene_col] = "outliers"
+
     # Assign unique labels so outliers are not treated as a single cluster in ARI / Pairwise F1
     outliers_df["gt_label"] = [f"outlier_{i}" for i in range(len(outliers_df))]
     outliers_df["is_outlier"] = True
