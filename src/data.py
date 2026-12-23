@@ -27,6 +27,8 @@ import zipfile
 import numpy as np
 import pandas as pd
 
+import cv2
+
 COMPETITION = "image-matching-challenge-2025"
 
 # Label the competition uses for images that belong to no scene.
