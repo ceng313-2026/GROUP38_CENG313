@@ -284,7 +284,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-16 | Umida Salyyeva | Repository aligned with the course layout; baseline evaluation on three validation subsets; pinned Colab GPU setup |
 | 2026-12-16 | Umida Salyyeva | ALIKED + LightGlue matching, MAGSAC++ verification, weighted adjacency clustering |
 | 2026-12-16 | Umida Salyyeva | Main comparison (Assignment 1 vs. Assignment 2) and `min_inliers` ablation |
-| *Placeholder* | Şeyma Nur Dağdelen | `noisy_subset`, global retrieval, resolution ablation, error analysis, SfM and submission |
+| 2026-12-17 | Şeyma Nur Dağdelen | Added build_noisy_subset and load_and_resize_image helper functions to src/data.py for outlier evaluation and aspect-ratio-preserving image resizing. |
+| *Placeholder* | Şeyma Nur Dağdelen | global retrieval, resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
