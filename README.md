@@ -52,7 +52,7 @@ The experiments use three validation subsets:
 |---|---:|---:|---|
 | `stairs` | 51 | 2 | Repetitive structures |
 | `imc2023_haiper` | 54 | 3 | Visually similar scenes |
-| `noisy_subset` | *Placeholder* | *Placeholder* | `stairs` + `imc2023_haiper` + unrelated outlier images |
+| `noisy_subset` | 115 | 5 (+10 outliers) | `stairs` + `imc2023_haiper` + unrelated outlier images |
 
 > **Note:** Ground-truth scene labels are used **only** to evaluate the predicted clusters. They are never provided to the clustering algorithms.
 
@@ -203,6 +203,28 @@ Effect of the minimum number of verified inliers per graph edge. *False edges* c
 |---|---|---:|---:|---:|---|
 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
 
+#### Preliminary PyCOLMAP Smoke Test
+
+A preliminary SfM test was conducted on the `bike` scene
+of the `imc2023_haiper` dataset to validate the
+reconstruction infrastructure.
+
+| Metric | Result |
+|---|---|
+| Total Images | 15 |
+| Registered Images | 15 |
+| Registration Rate | 100% |
+| 3D Points | 1046 |
+| Mean Track Length | 3.25048 |
+| Mean Reprojection Error | 0.680491 px |
+
+The test uses PyCOLMAP's built-in SIFT extraction and
+exhaustive matching. It validates the SfM infrastructure
+before integrating the custom matching pipeline.
+
+See [pycolmap_smoke_test.ipynb](pycolmap_smoke_test.ipynb)
+for implementation details.
+
 ## 9. Repository Structure
 
 ```text
@@ -212,6 +234,7 @@ GROUP38_CENG313/
 ├── .gitignore                         # Excludes data/ and local artifacts
 ├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and baselines
 ├── assignment2_solution.ipynb         # Assignment 2: improved solution
+├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
@@ -286,6 +309,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-16 | Umida Salyyeva | Main comparison (Assignment 1 vs. Assignment 2) and `min_inliers` ablation |
 | 2026-12-17 | Şeyma Nur Dağdelen | Added build_noisy_subset and load_and_resize_image helper functions to src/data.py for outlier evaluation and aspect-ratio-preserving image resizing. |
 | 2026-12-23 | Şeyma Nur Dağdelen | Aligned noisy subset labels with the shared data schema, generated noisy_subset.csv containing 115 images, and verified the availability of all image files. |
+| 2026-12-25 | Şeyma Nur Dağdelen | Updated image resizing and integrated it with LocalFeatureMatcher. |
+| 2026-12-25 | Şeyma Nur Dağdelen | Completed the preliminary PyCOLMAP smoke test on the bike scene with 100% image registration. |
 | *Placeholder* | Şeyma Nur Dağdelen | global retrieval, resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
