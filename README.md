@@ -52,7 +52,7 @@ The experiments use three validation subsets:
 |---|---:|---:|---|
 | `stairs` | 51 | 2 | Repetitive structures |
 | `imc2023_haiper` | 54 | 3 | Visually similar scenes |
-| `noisy_subset` | *Placeholder* | *Placeholder* | `stairs` + `imc2023_haiper` + unrelated outlier images |
+| `noisy_subset` | 115 | 5 (+10 outliers) | `stairs` + `imc2023_haiper` + unrelated outlier images |
 
 > **Note:** Ground-truth scene labels are used **only** to evaluate the predicted clusters. They are never provided to the clustering algorithms.
 
