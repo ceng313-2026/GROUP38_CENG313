@@ -369,10 +369,12 @@ def build_noisy_subset(
 
 # Resizing Images -------------------------------------------------------------
 
+"""
 def load_and_resize_image(
     image_path: str, max_size: int | None = None
 ) -> tuple[np.ndarray, float]:
-    """
+
+   
     Load an image in RGB format. If max_size is provided, resize the image
     while preserving its aspect ratio so that the longest side equals max_size.
     Images already smaller than or equal to max_size are not upscaled.
@@ -387,7 +389,9 @@ def load_and_resize_image(
         scale: Applied resize factor (new_size / original_size).
             Divide resized keypoint coordinates by this value to map back
             to the original image dimensions.
-    """
+   
+            
+
     image_bgr = cv2.imread(str(image_path))
     if image_bgr is None:
         raise FileNotFoundError(f"Could not read image: {image_path}")
@@ -406,3 +410,45 @@ def load_and_resize_image(
         image_rgb, (new_w, new_h), interpolation=cv2.INTER_AREA
     )
     return resized_rgb, scale
+
+"""
+# Resizing Images - Updated -------------------------------------------------------------
+
+def resize_image(
+    image: np.ndarray, max_size: int | None = None
+) -> tuple[np.ndarray, float]:
+
+    h, w = image.shape[:2]
+
+    if max_size is None or max(h, w) <= max_size:
+        return image, 1.0
+
+    scale = max_size / max(h, w)
+
+    new_w = max(1, int(round(w * scale)))
+    new_h = max(1, int(round(h * scale)))
+
+    resized_image = cv2.resize(
+        image,
+        (new_w, new_h),
+        interpolation=cv2.INTER_AREA
+    )
+
+    return resized_image, scale
+
+def load_and_resize_image(
+    image_path: str, max_size: int | None = None
+) -> tuple[np.ndarray, float]:
+
+    image_bgr = cv2.imread(str(image_path))
+
+    if image_bgr is None:
+        raise FileNotFoundError(
+            f"Could not read image: {image_path}"
+        )
+
+    image_rgb = cv2.cvtColor(
+        image_bgr, cv2.COLOR_BGR2RGB
+    )
+
+    return resize_image(image_rgb, max_size)
