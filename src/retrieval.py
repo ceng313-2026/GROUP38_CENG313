@@ -90,3 +90,29 @@ def extract_dinov2_embeddings(
         embeddings.append(descriptors.cpu().numpy())
 
     return np.concatenate(embeddings, axis=0)
+
+# Cosine Similarity Calculation ---------------------------------
+
+def compute_cosine_similarity(embeddings):
+    """Compute pairwise cosine similarities between image embeddings."""
+
+    embeddings = np.asarray(embeddings, dtype=np.float32)
+
+    if embeddings.ndim != 2 or embeddings.size == 0:
+        raise ValueError("Embeddings must be a non-empty 2D array.")
+
+    if not np.isfinite(embeddings).all():
+        raise ValueError("Embeddings contain invalid values.")
+
+    norms = np.linalg.norm(embeddings, axis=1, keepdims=True)
+
+    if np.any(norms == 0):
+        raise ValueError("Embeddings contain zero vectors.")
+
+    normalized_embeddings = embeddings / norms
+
+    similarity_matrix = (
+        normalized_embeddings @ normalized_embeddings.T
+    )
+
+    return np.clip(similarity_matrix, -1.0, 1.0)
