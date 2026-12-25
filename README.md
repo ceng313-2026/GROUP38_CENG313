@@ -203,6 +203,28 @@ Effect of the minimum number of verified inliers per graph edge. *False edges* c
 |---|---|---:|---:|---:|---|
 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
 
+#### Preliminary PyCOLMAP Smoke Test
+
+A preliminary SfM test was conducted on the `bike` scene
+of the `imc2023_haiper` dataset to validate the
+reconstruction infrastructure.
+
+| Metric | Result |
+|---|---|
+| Total Images | 15 |
+| Registered Images | 15 |
+| Registration Rate | 100% |
+| 3D Points | 1046 |
+| Mean Track Length | 3.25048 |
+| Mean Reprojection Error | 0.680491 px |
+
+The test uses PyCOLMAP's built-in SIFT extraction and
+exhaustive matching. It validates the SfM infrastructure
+before integrating the custom matching pipeline.
+
+See [pycolmap_smoke_test.ipynb](pycolmap_smoke_test.ipynb)
+for implementation details.
+
 ## 9. Repository Structure
 
 ```text
