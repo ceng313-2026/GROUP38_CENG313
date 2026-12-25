@@ -234,6 +234,7 @@ GROUP38_CENG313/
 ├── .gitignore                         # Excludes data/ and local artifacts
 ├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and baselines
 ├── assignment2_solution.ipynb         # Assignment 2: improved solution
+├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
