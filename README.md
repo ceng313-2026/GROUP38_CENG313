@@ -286,6 +286,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-16 | Umida Salyyeva | Main comparison (Assignment 1 vs. Assignment 2) and `min_inliers` ablation |
 | 2026-12-17 | Şeyma Nur Dağdelen | Added build_noisy_subset and load_and_resize_image helper functions to src/data.py for outlier evaluation and aspect-ratio-preserving image resizing. |
 | 2026-12-23 | Şeyma Nur Dağdelen | Aligned noisy subset labels with the shared data schema, generated noisy_subset.csv containing 115 images, and verified the availability of all image files. |
+| 2026-12-25 | Şeyma Nur Dağdelen | Updated image resizing and integrated it with LocalFeatureMatcher. |
+| 2026-12-25 | Şeyma Nur Dağdelen | Completed the preliminary PyCOLMAP smoke test on the bike scene with 100% image registration. |
 | *Placeholder* | Şeyma Nur Dağdelen | global retrieval, resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
