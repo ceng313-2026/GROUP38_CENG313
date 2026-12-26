@@ -1,6 +1,7 @@
 #DINOv2 Embeddings Extraction ---------------------------------------------------
 
 import numpy as np
+import pandas as pd
 import torch
 import torch.nn.functional as F
 
@@ -116,3 +117,54 @@ def compute_cosine_similarity(embeddings):
     )
 
     return np.clip(similarity_matrix, -1.0, 1.0)
+
+
+# Top-k Candidate Pair Selection -------------------------------
+
+def generate_topk_candidate_pairs(image_ids, similarity_matrix, k=10):
+    """Generate unique candidate pairs using top-k similarities."""
+
+    n_images = len(image_ids)
+
+    similarity_matrix = np.asarray(similarity_matrix, dtype=np.float32)
+
+    if similarity_matrix.shape != (n_images, n_images):
+        raise ValueError("Invalid similarity matrix shape.")
+
+    if not np.isfinite(similarity_matrix).all():
+        raise ValueError("Similarity matrix contains invalid values.")
+
+    if len(set(image_ids)) != n_images:
+        raise ValueError("Image IDs must be unique.")
+
+    if not isinstance(k, (int, np.integer)) or k < 1:
+        raise ValueError("k must be a positive integer.")
+
+    if n_images < 2:
+        return pd.DataFrame(columns=["image1", "image2"])
+
+    k = min(k, n_images - 1)
+
+    similarities = similarity_matrix.copy()
+
+    np.fill_diagonal(similarities, -np.inf)
+
+    candidate_pairs = set()
+
+    for i in range(n_images):
+
+        top_indices = np.argsort(
+            -similarities[i], kind="stable"
+        )[:k]
+
+        for j in top_indices:
+
+            pair = (min(i, j), max(i, j))
+
+            candidate_pairs.add(pair)
+
+    return pd.DataFrame(
+        [(image_ids[i], image_ids[j])
+         for i, j in sorted(candidate_pairs)],
+        columns=["image1", "image2"]
+    )
