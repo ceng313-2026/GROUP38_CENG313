@@ -232,3 +232,58 @@ def verify_sfm_matches(database_path):
         "inlier_matches": inlier_matches,
         "inlier_ratio": inlier_ratio
     }
+
+# -----------------------------------------------------------------------
+def run_sfm_reconstruction(
+    sfm_database,
+    output_path
+):
+    """Run incremental SfM using custom verified matches."""
+
+    database_path = Path(
+        sfm_database["database_path"]
+    )
+
+    image_root = Path(
+        sfm_database["image_root"]
+    )
+
+    output_path = Path(output_path)
+
+    if not database_path.exists():
+        raise FileNotFoundError(
+            "COLMAP database not found."
+        )
+
+    if not image_root.is_dir():
+        raise FileNotFoundError(
+            "Image directory not found."
+        )
+
+    # Check geometrically verified matches
+    with pycolmap.Database.open(str(database_path)) as db:
+
+        if db.num_inlier_matches() == 0:
+            raise ValueError(
+                "No geometrically verified matches found."
+            )
+
+    # Create reconstruction output directory
+    output_path.mkdir(
+        parents=True,
+        exist_ok=True
+    )
+
+    if any(output_path.iterdir()):
+        raise ValueError(
+            "Reconstruction output directory must be empty."
+        )
+
+    # Run incremental reconstruction
+    reconstructions = pycolmap.incremental_mapping(
+        database_path=str(database_path),
+        image_path=str(image_root),
+        output_path=str(output_path)
+    )
+
+    return reconstructions
