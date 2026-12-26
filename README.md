@@ -109,7 +109,7 @@ The Assignment 2 pipeline keeps the weighted Louvain clustering of Assignment 1 
 
 ```text
 images
-  -> global retrieval (DINOv2): top-k candidate pairs          [teammate module; all pairs if unavailable]
+  -> global retrieval (DINOv2): top-k candidate pairs           src/retrieval.py
   -> ALIKED keypoints + LightGlue matching                      src/models.py: LocalFeatureMatcher
   -> MAGSAC++ fundamental-matrix verification                   src/models.py: verify_pairs
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
@@ -203,6 +203,41 @@ Effect of the minimum number of verified inliers per graph edge. *False edges* c
 |---|---|---:|---:|---:|---|
 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
 
+#### DINOv2 Global Retrieval Experiment
+
+DINOv2 (ViT-S/14) was used to extract 384-dimensional
+L2-normalized global image embeddings. Pairwise cosine
+similarities were computed, and the top-k most similar
+images were selected to generate candidate pairs.
+
+The retrieval pipeline was integrated into Section 4
+of the Assignment 2 notebook and evaluated on all three
+validation subsets using k=10.
+
+| Subset | Images | All Pairs | Candidate Pairs | Reduction (%) |
+|---|---:|---:|---:|---:|
+| stairs | 51 | 1275 | 381 | 70.12 |
+| imc2023_haiper | 54 | 1431 | 326 | 77.22 |
+| noisy_subset | 115 | 6555 | 792 | 87.92 |
+
+An additional retrieval quality test was conducted on
+the imc2023_haiper subset:
+
+| Metric | Result |
+|---|---:|
+| Total same-scene pairs | 478 |
+| Selected same-scene pairs | 323 |
+| Candidate precision | 0.9908 |
+| Candidate recall | 0.6757 |
+
+The retrieval stage successfully reduced the number of
+candidate pairs while maintaining high candidate precision
+on imc2023_haiper. Self-pairs and duplicate pairs were
+excluded during candidate generation.
+
+See [dinov2_embedding_test.ipynb](dinov2_embedding_test.ipynb)
+for individual and combined retrieval tests.
+
 #### Preliminary PyCOLMAP Smoke Test
 
 A preliminary SfM test was conducted on the `bike` scene
@@ -234,12 +269,14 @@ GROUP38_CENG313/
 ├── .gitignore                         # Excludes data/ and local artifacts
 ├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and baselines
 ├── assignment2_solution.ipynb         # Assignment 2: improved solution
+├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
 │   ├── models.py                      # SIFT/ORB baseline, ALIKED + LightGlue, MAGSAC, adjacency, Louvain
 │   └── utils.py                       # Metrics, comparisons, min_inliers ablation, plotting
+│   ├── retrieval.py                   # DINOv2 embeddings, cosine similarity, top-k retrieval
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
@@ -311,7 +348,9 @@ The log is derived from the commit history of this repository.
 | 2026-12-23 | Şeyma Nur Dağdelen | Aligned noisy subset labels with the shared data schema, generated noisy_subset.csv containing 115 images, and verified the availability of all image files. |
 | 2026-12-25 | Şeyma Nur Dağdelen | Updated image resizing and integrated it with LocalFeatureMatcher. |
 | 2026-12-25 | Şeyma Nur Dağdelen | Completed the preliminary PyCOLMAP smoke test on the bike scene with 100% image registration. |
-| *Placeholder* | Şeyma Nur Dağdelen | global retrieval, resolution ablation, error analysis, SfM and submission |
+| 2026-12-26 | Şeyma Nur Dağdelen | Implemented and tested DINOv2 global embeddings, cosine similarity, and top-k candidate pair generation in `src/retrieval.py`. |
+| 2026-12-26 | Şeyma Nur Dağdelen | Integrated global retrieval into the Assignment 2 notebook and validated candidate pair generation on all three validation subsets. |
+| *Placeholder* | Şeyma Nur Dağdelen | resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
