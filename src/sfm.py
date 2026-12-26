@@ -233,7 +233,6 @@ def verify_sfm_matches(database_path):
         "inlier_ratio": inlier_ratio
     }
 
-# -----------------------------------------------------------------------
 def run_sfm_reconstruction(
     sfm_database,
     output_path
