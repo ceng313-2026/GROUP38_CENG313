@@ -321,12 +321,15 @@ GROUP38_CENG313/
 ├── assignment2_solution.ipynb         # Assignment 2: improved solution
 ├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
+├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
+├── advanced_outlier_pruning_test.ipynb # Real data pruning experiments
 ├── src/
 │   ├── __init__.py
-│   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
-│   ├── models.py                      # SIFT/ORB baseline, ALIKED + LightGlue, MAGSAC, adjacency, Louvain
-│   └── utils.py                       # Metrics, comparisons, min_inliers ablation, plotting
-│   ├── retrieval.py                   # DINOv2 embeddings, cosine similarity, top-k retrieval
+│   ├── data.py                        # Data loading and preprocessing
+│   ├── models.py                      # Feature matching and graph clustering
+│   ├── retrieval.py                   # DINOv2 embeddings and top-k retrieval
+│   ├── outliers.py                    # Two-stage graph-based outlier pruning
+│   └── utils.py                       # Evaluation, comparison and plotting
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
