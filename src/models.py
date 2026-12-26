@@ -388,6 +388,30 @@ class LocalFeatureMatcher:
         return np.hstack([features1["keypoints"][indices[:, 0]],
                           features2["keypoints"][indices[:, 1]]]).astype(np.float64)
 
+
+    #  matching keypoint indices for SfM ------------------------------------------------------
+
+    def match_indices(self, image_path1, image_path2):
+        """Return matched keypoint indices for SfM integration.
+
+        Returns
+        -------
+        numpy.ndarray
+            (M, 2) array of matched keypoint indices.
+        """
+
+        features1 = self.extract(image_path1)
+        features2 = self.extract(image_path2)
+
+        indices = self._match_indices(
+            features1,
+            features2
+        )
+
+        return indices.astype(np.int64)
+    #--------------------------------------------------------------
+    
+
     def clear_cache(self):
         """Release cached features, for example between validation subsets."""
         self._cache.clear()
