@@ -114,7 +114,8 @@ images
   -> MAGSAC++ fundamental-matrix verification                   src/models.py: verify_pairs
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
   -> weighted Louvain communities                               src/models.py: cluster_from_adjacency
-  -> outlier filtering, 3D reconstruction (pycolmap) and submission   [teammate modules]
+  -> two-stage outlier pruning                                  src/outliers.py: prune_outliers_two_stage
+  -> 3D reconstruction (pycolmap) and submission                [pending]
 ```
 
 | Stage | Assignment 1 baseline | Assignment 2 pipeline |
@@ -125,6 +126,7 @@ images
 | Verification | none | MAGSAC++ (`cv2.USAC_MAGSAC`, 1 px, confidence 0.999) |
 | Edge weight | good-match count (≥ 20) | verified inlier count (≥ `min_inliers`) |
 | Clustering | weighted Louvain | weighted Louvain |
+| Outlier filtering | None | Two-stage graph-based outlier pruning |
 
 - **ALIKED + LightGlue.** ALIKED computes keypoints and 128-dimensional descriptors with a light network; LightGlue matches two feature sets with a transformer that attends to both images jointly, instead of applying a fixed distance ratio.
 - **MAGSAC++ verification.** Correct matches of one rigid scene satisfy one epipolar geometry `x2ᵀ F x1 = 0`; accidental matches between different scenes do not. Only verified inliers are counted.
