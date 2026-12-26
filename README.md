@@ -115,7 +115,9 @@ images
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
   -> weighted Louvain communities                               src/models.py: cluster_from_adjacency
   -> two-stage outlier pruning                                  src/outliers.py: prune_outliers_two_stage
-  -> 3D reconstruction (pycolmap) and submission                [pending]
+  -> SfM data preparation and COLMAP database integration    src/sfm.py
+  -> geometric verification and incremental reconstruction  src/sfm.py
+  -> full pipeline integration and Kaggle submission         [pending]
 ```
 
 | Stage | Assignment 1 baseline | Assignment 2 pipeline |
@@ -132,6 +134,7 @@ images
 - **MAGSAC++ verification.** Correct matches of one rigid scene satisfy one epipolar geometry `x2ᵀ F x1 = 0`; accidental matches between different scenes do not. Only verified inliers are counted.
 - **Weighted adjacency matrix.** `A[i, j]` is the number of verified inliers of images `i` and `j` if it reaches `min_inliers`, and `0` otherwise. The same Louvain clustering as in Assignment 1 is applied, so the comparison isolates the matching and verification stages.
 - **Interfaces.** Candidate pairs enter as a table with the columns `image1` and `image2`; an optional `resize_fn(image) -> (resized, scale)` controls the input resolution; an optional `postprocess(graph, clusters)` hook receives the clusters for outlier filtering.
+- **Structure-from-Motion (SfM).** Custom ALIKED keypoints and LightGlue matches are imported into a COLMAP database. Geometric verification and incremental reconstruction are performed using PyCOLMAP to estimate camera poses and reconstruct sparse 3D points.
 
 ## 7. Evaluation Metrics
 
@@ -287,7 +290,6 @@ See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb)
 and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb)
 for implementation tests and detailed experiments.
 
-
 #### Preliminary PyCOLMAP Smoke Test
 
 A preliminary SfM test was conducted on the `bike` scene
@@ -310,19 +312,46 @@ before integrating the custom matching pipeline.
 See [pycolmap_smoke_test.ipynb](pycolmap_smoke_test.ipynb)
 for implementation details.
 
+#### Custom SfM Integration Test
+
+The custom ALIKED + LightGlue matching pipeline was
+successfully integrated with PyCOLMAP and tested on
+the bike scene of the imc2023_haiper subset.
+
+| Metric | SIFT Baseline | Custom SfM |
+|---|---:|---:|
+| Total Images | 15 | 15 |
+| Registered Images | 15 | 13 |
+| Registration Rate | 100% | 86.67% |
+| 3D Points | 1048 | 901 |
+| Mean Reprojection Error (px) | 0.6773 | 0.8837 |
+
+All 13 recovered camera poses passed numerical and
+rotation matrix validity checks.
+
+Although the SIFT baseline performed better on this
+scene, the experiment confirms that the custom matching
+pipeline is compatible with PyCOLMAP reconstruction.
+Further performance optimization and camera pose
+accuracy evaluation will be conducted in later stages.
+
+See [sfm_custom_matches_test.ipynb](sfm_custom_matches_test.ipynb)
+for implementation details and validation tests.
+
 ## 9. Repository Structure
 
 ```text
 GROUP38_CENG313/
-├── README.md                          # Group, members, competition, how to run, scores
-├── requirements.txt                   # Python packages (pinned for Colab)
-├── .gitignore                         # Excludes data/ and local artifacts
-├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and baselines
-├── assignment2_solution.ipynb         # Assignment 2: improved solution
+├── README.md                           # Group, members, competition, how to run, scores
+├── requirements.txt                    # Python packages (pinned for Colab)
+├── .gitignore                          # Excludes data/ and local artifacts
+├── assignment1_eda_baseline.ipynb      # Assignment 1: EDA and baselines
+├── assignment2_solution.ipynb          # Assignment 2: improved solution
 ├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
 ├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
 ├── advanced_outlier_pruning_test.ipynb # Real data pruning experiments
+├── sfm_custom_matches_test.ipynb       # Custom SfM integration tests
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Data loading and preprocessing
@@ -330,6 +359,7 @@ GROUP38_CENG313/
 │   ├── retrieval.py                   # DINOv2 embeddings and top-k retrieval
 │   ├── outliers.py                    # Two-stage graph-based outlier pruning
 │   └── utils.py                       # Evaluation, comparison and plotting
+│   ├── sfm.py                       # SfM database, verification and reconstruction
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
@@ -405,6 +435,7 @@ The log is derived from the commit history of this repository.
 | 2026-12-26 | Şeyma Nur Dağdelen | Integrated global retrieval into the Assignment 2 notebook and validated candidate pair generation on all three validation subsets. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and evaluated two-stage graph-based outlier pruning using cluster-level and node-level filtering in `src/outliers.py`. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Integrated outlier pruning into the Assignment 2 pipeline through the postprocess interface and verified the integration on all three validation subsets. |
+| 2026-12-26 | Şeyma Nur Dağdelen | Implemented and validated custom ALIKED + LightGlue SfM integration, including COLMAP database creation, geometric verification, incremental reconstruction, and camera pose validation in `src/sfm.py`. |
 | *Placeholder* | Şeyma Nur Dağdelen | resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
