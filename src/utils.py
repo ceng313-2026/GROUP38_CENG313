@@ -224,7 +224,8 @@ A2_LABEL = "A2: Top-k + ALIKED + LightGlue + MAGSAC -> Louvain"
 def compare_assignments(subsets, matcher, candidate_pairs=None, min_inliers=15,
                         baseline_params=None, magsac_threshold=1.0, resolution=1.0,
                         seed=42, baseline_runs=None, outlier_label="outliers",
-                        a2_label=A2_LABEL, verbose=True):
+                        a2_label=A2_LABEL, verbose=True,
+                        a2_postprocess=None):
     """Evaluate the Assignment 1 baseline and the Assignment 2 pipeline side by side.
 
     Both pipelines end with the same weighted Louvain clustering, so the
@@ -251,6 +252,9 @@ def compare_assignments(subsets, matcher, candidate_pairs=None, min_inliers=15,
     a2_label : str
         Name of the Assignment 2 pipeline in the table; useful when the
         fallback matcher or exhaustive pairs are used.
+    a2_postprocess : callable or None
+        Optional postprocessing applied only to Assignment 2 clusters,
+        for example two-stage outlier pruning.
 
     Returns
     -------
@@ -284,6 +288,7 @@ def compare_assignments(subsets, matcher, candidate_pairs=None, min_inliers=15,
         a2 = run_local_matching_pipeline(
             image_ids, path_lookup, matcher, pairs=pairs, min_inliers=min_inliers,
             magsac_threshold=magsac_threshold, resolution=resolution, seed=seed,
+            postprocess=a2_postprocess,
         )
         if hasattr(matcher, "clear_cache"):
             matcher.clear_cache()
