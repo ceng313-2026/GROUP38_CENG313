@@ -83,3 +83,88 @@ def prune_outliers(
             )
 
     return refined_clusters
+#------------------------------------------------------------------------
+
+def prune_weak_clusters(
+    graph,
+    clusters,
+    min_inliers=15,
+    median_factor=2.0,
+    max_factor=6.0
+):
+    """Reject clusters with weak geometric matching support."""
+
+    refined_clusters = []
+
+    median_threshold = min_inliers * median_factor
+    max_threshold = min_inliers * max_factor
+
+    for cluster in clusters:
+
+        # Preserve singleton and two-image clusters
+        if len(cluster) < 3:
+            refined_clusters.append(set(cluster))
+            continue
+
+        subgraph = graph.subgraph(cluster)
+
+        weights = [
+            data["weight"]
+            for _, _, data in subgraph.edges(data=True)
+        ]
+
+        if not weights:
+            refined_clusters.extend(
+                {node} for node in cluster
+            )
+            continue
+
+        median_weight = median(weights)
+        max_weight = max(weights)
+
+        weak_median = median_weight < median_threshold
+        weak_max = max_weight < max_threshold
+
+        if weak_median and weak_max:
+
+            refined_clusters.extend(
+                {node} for node in cluster
+            )
+
+        else:
+            refined_clusters.append(set(cluster))
+
+    return refined_clusters
+#------------------------------------------------------------------------
+
+def prune_outliers_two_stage(
+    graph,
+    clusters,
+    min_inliers=15,
+    median_factor=2.0,
+    max_factor=6.0,
+    max_weak_degree=2,
+    strength_ratio=0.30,
+    edge_ratio=0.50
+):
+    """Apply cluster-level and node-level outlier pruning."""
+
+    # Stage 1: Cluster-level pruning
+    refined_clusters = prune_weak_clusters(
+        graph,
+        clusters,
+        min_inliers=min_inliers,
+        median_factor=median_factor,
+        max_factor=max_factor
+    )
+
+    # Stage 2: Node-level pruning
+    refined_clusters = prune_outliers(
+        graph,
+        refined_clusters,
+        max_weak_degree=max_weak_degree,
+        strength_ratio=strength_ratio,
+        edge_ratio=edge_ratio
+    )
+
+    return refined_clusters
