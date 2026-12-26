@@ -184,3 +184,51 @@ def create_sfm_database(
         "image_root": image_root,
         "image_id_mapping": image_id_mapping
     }
+
+#-----------------------------------------------------------------------
+def verify_sfm_matches(database_path):
+    """Run geometric verification on custom feature matches."""
+
+    database_path = Path(database_path)
+
+    if not database_path.exists():
+        raise FileNotFoundError(
+            f"Database not found: {database_path}"
+        )
+
+    # Read raw matching statistics
+    with pycolmap.Database.open(str(database_path)) as db:
+
+        raw_pairs = db.num_matched_image_pairs()
+        raw_matches = db.num_matches()
+
+    if raw_matches == 0:
+        raise ValueError("No matches found in the database.")
+
+    # Run geometric verification
+    pycolmap.geometric_verification(
+        database_path=str(database_path)
+    )
+
+    # Read verified matching statistics
+    with pycolmap.Database.open(str(database_path)) as db:
+
+        _, inlier_counts = (
+            db.read_two_view_geometry_num_inliers()
+        )
+
+        verified_pairs = sum(
+            count > 0 for count in inlier_counts
+        )
+
+        inlier_matches = int(sum(inlier_counts))
+
+    inlier_ratio = inlier_matches / raw_matches
+
+    return {
+        "raw_pairs": raw_pairs,
+        "raw_matches": raw_matches,
+        "verified_pairs": verified_pairs,
+        "inlier_matches": inlier_matches,
+        "inlier_ratio": inlier_ratio
+    }
