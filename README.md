@@ -109,7 +109,7 @@ The Assignment 2 pipeline keeps the weighted Louvain clustering of Assignment 1 
 
 ```text
 images
-  -> global retrieval (DINOv2): top-k candidate pairs          [teammate module; all pairs if unavailable]
+  -> global retrieval (DINOv2): top-k candidate pairs           src/retrieval.py
   -> ALIKED keypoints + LightGlue matching                      src/models.py: LocalFeatureMatcher
   -> MAGSAC++ fundamental-matrix verification                   src/models.py: verify_pairs
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
@@ -269,12 +269,14 @@ GROUP38_CENG313/
 ├── .gitignore                         # Excludes data/ and local artifacts
 ├── assignment1_eda_baseline.ipynb     # Assignment 1: EDA and baselines
 ├── assignment2_solution.ipynb         # Assignment 2: improved solution
+├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
 │   ├── models.py                      # SIFT/ORB baseline, ALIKED + LightGlue, MAGSAC, adjacency, Louvain
 │   └── utils.py                       # Metrics, comparisons, min_inliers ablation, plotting
+│   ├── retrieval.py                   # DINOv2 embeddings, cosine similarity, top-k retrieval
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
