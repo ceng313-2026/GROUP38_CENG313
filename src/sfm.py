@@ -117,6 +117,11 @@ def create_sfm_database(
         for image_id, path in image_paths.items()
     }
 
+
+    # Create an empty COLMAP database
+    with pycolmap.Database.open(str(database_path)):
+        pass
+
     # Import images and initialize camera parameters
     pycolmap.import_images(
         database_path=str(database_path),
