@@ -114,7 +114,8 @@ images
   -> MAGSAC++ fundamental-matrix verification                   src/models.py: verify_pairs
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
   -> weighted Louvain communities                               src/models.py: cluster_from_adjacency
-  -> outlier filtering, 3D reconstruction (pycolmap) and submission   [teammate modules]
+  -> two-stage outlier pruning                                  src/outliers.py: prune_outliers_two_stage
+  -> 3D reconstruction (pycolmap) and submission                [pending]
 ```
 
 | Stage | Assignment 1 baseline | Assignment 2 pipeline |
@@ -125,6 +126,7 @@ images
 | Verification | none | MAGSAC++ (`cv2.USAC_MAGSAC`, 1 px, confidence 0.999) |
 | Edge weight | good-match count (≥ 20) | verified inlier count (≥ `min_inliers`) |
 | Clustering | weighted Louvain | weighted Louvain |
+| Outlier filtering | None | Two-stage graph-based outlier pruning |
 
 - **ALIKED + LightGlue.** ALIKED computes keypoints and 128-dimensional descriptors with a light network; LightGlue matches two feature sets with a transformer that attends to both images jointly, instead of applying a fixed distance ratio.
 - **MAGSAC++ verification.** Correct matches of one rigid scene satisfy one epipolar geometry `x2ᵀ F x1 = 0`; accidental matches between different scenes do not. Only verified inliers are counted.
@@ -238,6 +240,54 @@ excluded during candidate generation.
 See [dinov2_embedding_test.ipynb](dinov2_embedding_test.ipynb)
 for individual and combined retrieval tests.
 
+
+#### Two-Stage Outlier Detection and Pruning
+
+A two-stage graph-based outlier pruning method was implemented
+to improve the clustering results after weighted Louvain community detection.
+
+- **Cluster-level pruning:** Detects weak clusters using median and
+  maximum edge weights.
+- **Node-level pruning:** Detects weakly connected images using
+  node degree, weighted degree, and strongest edge weight.
+
+Rejected images are represented as singleton clusters without
+removing them from the original graph.
+
+The method was evaluated on the noisy_subset containing
+115 images and 10 ground-truth outliers.
+
+| Method | Clusters | ARI | Precision | Recall | Pairwise F1 | Detected Outliers | Attached Outliers | False Outliers |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Before Pruning | 12 | 0.5494 | 0.6660 | 0.5807 | 0.6204 | 4 | 6 | 1 |
+| Node-level Pruning | 12 | 0.5494 | 0.6660 | 0.5807 | 0.6204 | 4 | 6 | 1 |
+| Cluster-level Pruning | 17 | 0.5555 | 0.6765 | 0.5807 | 0.6249 | 10 | 0 | 1 |
+| Two-stage Pruning | 17 | 0.5555 | 0.6765 | 0.5807 | 0.6249 | 10 | 0 | 1 |
+
+The two-stage method increased outlier detection recall from 40%
+to 100% on noisy_subset without introducing additional false outlier
+predictions or reducing pairwise recall.
+
+Additional validation was performed on the clean subsets:
+
+| Subset | ARI Before | ARI After | F1 Before | F1 After |
+|---|---:|---:|---:|---:|
+| stairs | 0.2313 | 0.2313 | 0.4485 | 0.4485 |
+| imc2023_haiper | 0.7032 | 0.7032 | 0.7806 | 0.7806 |
+
+The method preserved the clustering results on both clean subsets
+and was successfully integrated into the Assignment 2 notebook
+through the optional postprocess interface.
+
+These results are preliminary. Thresholds were developed using
+the validation subsets, and independent validation is required
+to assess generalization.
+
+See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb)
+and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb)
+for implementation tests and detailed experiments.
+
+
 #### Preliminary PyCOLMAP Smoke Test
 
 A preliminary SfM test was conducted on the `bike` scene
@@ -271,12 +321,15 @@ GROUP38_CENG313/
 ├── assignment2_solution.ipynb         # Assignment 2: improved solution
 ├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
+├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
+├── advanced_outlier_pruning_test.ipynb # Real data pruning experiments
 ├── src/
 │   ├── __init__.py
-│   ├── data.py                        # Loading, validation-subset schema, synthetic smoke-test data
-│   ├── models.py                      # SIFT/ORB baseline, ALIKED + LightGlue, MAGSAC, adjacency, Louvain
-│   └── utils.py                       # Metrics, comparisons, min_inliers ablation, plotting
-│   ├── retrieval.py                   # DINOv2 embeddings, cosine similarity, top-k retrieval
+│   ├── data.py                        # Data loading and preprocessing
+│   ├── models.py                      # Feature matching and graph clustering
+│   ├── retrieval.py                   # DINOv2 embeddings and top-k retrieval
+│   ├── outliers.py                    # Two-stage graph-based outlier pruning
+│   └── utils.py                       # Evaluation, comparison and plotting
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
@@ -350,6 +403,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-25 | Şeyma Nur Dağdelen | Completed the preliminary PyCOLMAP smoke test on the bike scene with 100% image registration. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and tested DINOv2 global embeddings, cosine similarity, and top-k candidate pair generation in `src/retrieval.py`. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Integrated global retrieval into the Assignment 2 notebook and validated candidate pair generation on all three validation subsets. |
+| 2026-12-26 | Şeyma Nur Dağdelen | Implemented and evaluated two-stage graph-based outlier pruning using cluster-level and node-level filtering in `src/outliers.py`. |
+| 2026-12-26 | Şeyma Nur Dağdelen | Integrated outlier pruning into the Assignment 2 pipeline through the postprocess interface and verified the integration on all three validation subsets. |
 | *Placeholder* | Şeyma Nur Dağdelen | resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
