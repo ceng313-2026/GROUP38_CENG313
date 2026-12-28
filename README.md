@@ -390,6 +390,45 @@ See Section 9.1 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for 
 
 ### 8.7 Error Analysis
 
+Error analysis was conducted on all three validation subsets using the selected configuration: Top-10 retrieval, 1024 px maximum image size, min_inliers = 15, and two-stage outlier pruning.
+
+Previously saved candidate pair statistics, adjacency matrices, and cluster assignments were used without repeating feature extraction or matching.
+
+#### Graph-Level Error Analysis
+
+| Subset | True Same-Scene Pairs | Missed by Retrieval | Rejected True Candidates | True Edges | False Edges | False Edge Rate |
+|---|---:|---:|---:|---:|---:|---:|
+| stairs | 631 | 407 | 91 | 133 | 80 | 37.56% |
+| imc2023_haiper | 478 | 155 | 122 | 201 | 0 | 0.00% |
+| noisy_subset | 1109 | 562 | 213 | 334 | 87 | 20.67% |
+
+#### Cluster-Level Error Analysis
+
+| Subset | True Scenes | Predicted Clusters | Split Scenes | Merged Clusters | Attached Outliers |
+|---|---:|---:|---:|---:|---:|
+| stairs | 2 | 6 | 2 | 4 | 0 |
+| imc2023_haiper | 3 | 5 | 1 | 0 | 0 |
+| noisy_subset | 5 | 17 | 3 | 2 | 0 |
+
+#### Visual Error Analysis
+
+Four representative image pairs were examined:
+
+- **False Edge and Scene Merge:** Two images from different staircase scenes produced 207 verified inliers. Repetitive structures and high visual similarity likely contributed to the incorrect connection.
+- **Missed by Retrieval:** Two images from the same fountain scene were not selected as candidate pairs, potentially due to viewpoint and framing differences.
+- **Rejected True Candidate:** A same-scene fountain image pair produced 14 verified inliers and was rejected because it did not reach the minimum threshold of 15.
+- **Outlier Corrected by Pruning:** Two unrelated architectural images produced 66 inliers and were initially grouped together. Two-stage pruning successfully separated them into singleton clusters.
+
+#### Discussion
+
+The stairs subset remains challenging due to repetitive architectural patterns and false cross-scene connections. The imc2023_haiper subset contains no false edges, but missing connections still result in scene fragmentation.
+
+Although two-stage outlier pruning successfully isolated all 10 ground-truth outliers in noisy_subset, scene merging and fragmentation errors remain.
+
+These findings highlight the remaining limitations of the current pipeline on the selected validation subsets.
+
+See Section 10 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for detailed tables and visual error examples.
+
 ### 8.8 Structure-from-Motion Experiments
 
 #### 8.8.1 Preliminary PyCOLMAP Smoke Test
@@ -544,7 +583,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed DINOv2 Top-k ablation experiments on all three validation subsets, evaluated clustering quality and runtime, and selected k=10. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed 512 px vs. 1024 px resolution ablation on all three validation subsets and selected 1024 px based on clustering performance. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency.|
-| *Placeholder* | Şeyma Nur Dağdelen | error analysis, SfM and submission |
+| 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
+| *Placeholder* | Şeyma Nur Dağdelen | SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
