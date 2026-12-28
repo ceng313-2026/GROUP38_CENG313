@@ -286,6 +286,43 @@ See [assignment2_solution.ipynb](assignment2_solution.ipynb)
 for detailed retrieval metrics and comparison figures.
 
 
+#### Image Resolution Ablation (512 px vs. 1024 px)
+
+The effect of image resolution on clustering performance
+was evaluated using maximum image sizes of 512 px and
+1024 px while preserving the original aspect ratio.
+
+Top-10 candidate pairs, ALIKED, LightGlue, MAGSAC++,
+min_inliers = 15, and two-stage outlier pruning were kept
+fixed across all experiments.
+
+| Subset | Resolution | ARI | Pairwise F1 | Runtime (s) |
+|---|---:|---:|---:|---:|
+| stairs | 512 | -0.0013 | 0.1503 | 15.95 |
+| stairs | 1024 | 0.2313 | 0.4485 | 17.81 |
+| imc2023_haiper | 512 | 0.4590 | 0.5602 | 20.17 |
+| imc2023_haiper | 1024 | 0.7032 | 0.7806 | 27.72 |
+| noisy_subset | 512 | 0.4430 | 0.5196 | 37.47 |
+| noisy_subset | 1024 | 0.5555 | 0.6249 | 46.29 |
+
+**Discussion**
+
+- The 1024 px setting achieved higher ARI and Pairwise F1
+  across all three validation subsets.
+- The 512 px setting reduced runtime but increased
+  scene fragmentation.
+- Based on these results, 1024 px was retained for
+  subsequent experiments.
+
+Runtime includes local matching, geometric verification,
+clustering and outlier pruning, but excludes global
+retrieval, model loading and warm-up.
+
+See Section 9 of
+[assignment2_solution.ipynb](assignment2_solution.ipynb)
+for detailed results and comparison figures.
+
+
 #### Two-Stage Outlier Detection and Pruning
 
 A two-stage graph-based outlier pruning method was implemented
@@ -479,6 +516,7 @@ The log is derived from the commit history of this repository.
 | 2026-12-26 | Şeyma Nur Dağdelen | Integrated outlier pruning into the Assignment 2 pipeline through the postprocess interface and verified the integration on all three validation subsets. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and validated custom ALIKED + LightGlue SfM integration, including COLMAP database creation, geometric verification, incremental reconstruction, and camera pose validation in `src/sfm.py`. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed DINOv2 Top-k ablation experiments on all three validation subsets, evaluated clustering quality and runtime, and selected k=10. |
+| 2026-12-28 | Şeyma Nur Dağdelen | Completed 512 px vs. 1024 px resolution ablation on all three validation subsets and selected 1024 px based on clustering performance. |
 | *Placeholder* | Şeyma Nur Dağdelen | resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
