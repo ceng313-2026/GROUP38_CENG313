@@ -244,6 +244,48 @@ See [dinov2_embedding_test.ipynb](dinov2_embedding_test.ipynb)
 for individual and combined retrieval tests.
 
 
+#### DINOv2 Top-k Ablation Study
+
+The effect of candidate pair selection was evaluated using
+k = 5, 10, and 20, alongside exhaustive matching (All pairs).
+All experiments were conducted on a Tesla T4 GPU with
+1024 px image resolution, 2048 maximum keypoints,
+min_inliers = 15, and two-stage outlier pruning enabled.
+
+| Subset | Method | Candidate Pairs | ARI | Pairwise F1 | Total Runtime (s) |
+|---|---|---:|---:|---:|---:|
+| stairs | Top-5 | 194 | 0.1829 | 0.3529 | 44.71 |
+| stairs | Top-10 | 381 | 0.2313 | 0.4485 | 50.75 |
+| stairs | Top-20 | 712 | 0.0488 | 0.3439 | 60.75 |
+| stairs | All pairs | 1275 | 0.0873 | 0.3988 | 43.33 |
+| imc2023_haiper | Top-5 | 177 | 0.5936 | 0.6868 | 63.16 |
+| imc2023_haiper | Top-10 | 326 | 0.7032 | 0.7806 | 68.15 |
+| imc2023_haiper | Top-20 | 605 | 0.5588 | 0.6743 | 82.66 |
+| imc2023_haiper | All pairs | 1431 | 0.2899 | 0.4758 | 71.93 |
+| noisy_subset | Top-5 | 408 | 0.5425 | 0.6051 | 50.47 |
+| noisy_subset | Top-10 | 792 | 0.5555 | 0.6249 | 65.31 |
+| noisy_subset | Top-20 | 1501 | 0.4654 | 0.5590 | 89.95 |
+| noisy_subset | All pairs | 6555 | 0.4101 | 0.5205 | 204.86 |
+
+**Discussion**
+
+- Top-10 achieved the highest ARI and Pairwise F1 across
+  all three validation subsets.
+- On noisy_subset, Top-10 reduced the candidate pair count
+  by 87.92% and total runtime by 68.12%.
+- On stairs, the retrieval overhead exceeded the time saved
+  during local matching.
+- Based on these validation results, k=10 was retained.
+
+Runtime includes global retrieval, local matching,
+geometric verification, clustering, and outlier pruning,
+but excludes model loading. Results are based on single
+runs on partially overlapping validation subsets.
+
+See [assignment2_solution.ipynb](assignment2_solution.ipynb)
+for detailed retrieval metrics and comparison figures.
+
+
 #### Two-Stage Outlier Detection and Pruning
 
 A two-stage graph-based outlier pruning method was implemented
@@ -436,6 +478,7 @@ The log is derived from the commit history of this repository.
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and evaluated two-stage graph-based outlier pruning using cluster-level and node-level filtering in `src/outliers.py`. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Integrated outlier pruning into the Assignment 2 pipeline through the postprocess interface and verified the integration on all three validation subsets. |
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and validated custom ALIKED + LightGlue SfM integration, including COLMAP database creation, geometric verification, incremental reconstruction, and camera pose validation in `src/sfm.py`. |
+| 2026-12-28 | Şeyma Nur Dağdelen | Completed DINOv2 Top-k ablation experiments on all three validation subsets, evaluated clustering quality and runtime, and selected k=10. |
 | *Placeholder* | Şeyma Nur Dağdelen | resolution ablation, error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
