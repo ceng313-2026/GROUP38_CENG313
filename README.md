@@ -200,7 +200,7 @@ Effect of the minimum number of verified inliers per graph edge. *False edges* c
 **Selected threshold:** *Placeholder* (the value with the highest ARI and pairwise F1; the lower value is preferred on ties).
 
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): resolution ablation, error analysis and SfM results. -->
-### 8.4 Teammate Experiments
+### 8.4 DINOv2 Global Retrieval and Top-k Ablation
 
 > **Placeholder — Resolution ablation (512 px vs. 1024 px), error analysis, and 3D reconstruction results (Şeyma Nur Dağdelen).**
 
@@ -285,8 +285,7 @@ runs on partially overlapping validation subsets.
 See [assignment2_solution.ipynb](assignment2_solution.ipynb)
 for detailed retrieval metrics and comparison figures.
 
-
-#### Image Resolution Ablation (512 px vs. 1024 px)
+### 8.5  Image Resolution Ablation (512 px vs. 1024 px)
 
 The effect of image resolution on clustering performance
 was evaluated using maximum image sizes of 512 px and
@@ -323,7 +322,7 @@ See Section 9 of
 for detailed results and comparison figures.
 
 
-#### Two-Stage Outlier Detection and Pruning
+### 8.6 Two-Stage Outlier Detection and Pruning
 
 A two-stage graph-based outlier pruning method was implemented
 to improve the clustering results after weighted Louvain community detection.
@@ -369,7 +368,11 @@ See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb)
 and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb)
 for implementation tests and detailed experiments.
 
-#### Preliminary PyCOLMAP Smoke Test
+### 8.7 Error Analysis
+
+### 8.8 Structure-from-Motion Experiments
+
+#### 8.8.1 Preliminary PyCOLMAP Smoke Test
 
 A preliminary SfM test was conducted on the `bike` scene
 of the `imc2023_haiper` dataset to validate the
@@ -391,7 +394,7 @@ before integrating the custom matching pipeline.
 See [pycolmap_smoke_test.ipynb](pycolmap_smoke_test.ipynb)
 for implementation details.
 
-#### Custom SfM Integration Test
+#### 8.8.2 Custom SfM Integration Test
 
 The custom ALIKED + LightGlue matching pipeline was
 successfully integrated with PyCOLMAP and tested on
@@ -416,6 +419,9 @@ accuracy evaluation will be conducted in later stages.
 
 See [sfm_custom_matches_test.ipynb](sfm_custom_matches_test.ipynb)
 for implementation details and validation tests.
+
+#### 8.8.3 Final Camera Pose Evaluation
+
 
 ## 9. Repository Structure
 
