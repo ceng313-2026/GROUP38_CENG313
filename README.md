@@ -362,6 +362,32 @@ See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb)
 and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb)
 for implementation tests and detailed experiments.
 
+
+#### Controlled Before/After Pruning Ablation
+
+A controlled ablation study was conducted on all three validation subsets using Top-10 candidate pairs, a maximum image size of 1024 px, and min_inliers = 15.
+
+The previously saved weighted adjacency matrices were reused to isolate the effect of outlier pruning without repeating feature extraction, matching, or geometric verification.
+
+| Subset | Clusters Before | Clusters After | False Outliers Before | False Outliers After | Pruning Time (s) |
+|---|---:|---:|---:|---:|---:|
+| stairs | 6 | 6 | 1 | 1 | 0.0040 |
+| imc2023_haiper | 5 | 5 | 0 | 0 | 0.0038 |
+| noisy_subset | 12 | 17 | 1 | 1 | 0.0084 |
+
+**Discussion**
+
+- Outlier pruning preserved clustering performance on both clean subsets.
+- On noisy_subset, all 10 ground-truth outliers were detected without increasing the number of false outliers.
+- All images were preserved without duplicate cluster assignments.
+- The additional pruning runtime was below 0.01 seconds on all three subsets in a Colab CPU runtime.
+- All final cluster partitions matched the previously saved 1024 px experiment results.
+
+Based on these validation results, two-stage outlier pruning was retained in the final pipeline.
+
+See Section 9.1 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for the controlled ablation experiment and comparison figures.
+
+
 ### 8.7 Error Analysis
 
 ### 8.8 Structure-from-Motion Experiments
@@ -517,7 +543,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and validated custom ALIKED + LightGlue SfM integration, including COLMAP database creation, geometric verification, incremental reconstruction, and camera pose validation in `src/sfm.py`. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed DINOv2 Top-k ablation experiments on all three validation subsets, evaluated clustering quality and runtime, and selected k=10. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed 512 px vs. 1024 px resolution ablation on all three validation subsets and selected 1024 px based on clustering performance. |
-| *Placeholder* | Şeyma Nur Dağdelen | resolution ablation, error analysis, SfM and submission |
+| 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency.|
+| *Placeholder* | Şeyma Nur Dağdelen | error analysis, SfM and submission |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
