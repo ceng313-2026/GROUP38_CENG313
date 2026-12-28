@@ -202,12 +202,6 @@ Effect of the minimum number of verified inliers per graph edge. *False edges* c
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): resolution ablation, error analysis and SfM results. -->
 ### 8.4 DINOv2 Global Retrieval and Top-k Ablation
 
-> **Placeholder — Resolution ablation (512 px vs. 1024 px), error analysis, and 3D reconstruction results (Şeyma Nur Dağdelen).**
-
-| Experiment | Setting | ARI | Pairwise F1 | Runtime (s) | Notes |
-|---|---|---:|---:|---:|---|
-| *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-
 #### DINOv2 Global Retrieval Experiment
 
 DINOv2 (ViT-S/14) was used to extract 384-dimensional
