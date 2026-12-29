@@ -200,7 +200,6 @@ Effect of the minimum number of verified inliers per graph edge. *False edges* c
 
 **Selected threshold:** *Placeholder* (the value with the highest ARI and pairwise F1; the lower value is preferred on ties).
 
-<!-- PLACEHOLDER (Şeyma Nur Dağdelen): resolution ablation, error analysis and SfM results. -->
 ### 8.4 DINOv2 Global Retrieval and Top-k Ablation
 
 #### DINOv2 Global Retrieval Experiment
@@ -280,7 +279,7 @@ runs on partially overlapping validation subsets.
 See [assignment2_solution.ipynb](assignment2_solution.ipynb)
 for detailed retrieval metrics and comparison figures.
 
-### 8.5  Image Resolution Ablation (512 px vs. 1024 px)
+### 8.5 Image Resolution Ablation (512 px vs. 1024 px)
 
 The effect of image resolution on clustering performance
 was evaluated using maximum image sizes of 512 px and
@@ -541,8 +540,8 @@ GROUP38_CENG313/
 │   ├── models.py                      # Feature matching and graph clustering
 │   ├── retrieval.py                   # DINOv2 embeddings and top-k retrieval
 │   ├── outliers.py                    # Two-stage graph-based outlier pruning
+│   ├── sfm.py                         # SfM database, verification and reconstruction
 │   └── utils.py                       # Evaluation, comparison and plotting
-│   ├── sfm.py                       # SfM database, verification and reconstruction
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
@@ -621,7 +620,7 @@ The log is derived from the commit history of this repository.
 | 2026-12-26 | Şeyma Nur Dağdelen | Implemented and validated custom ALIKED + LightGlue SfM integration, including COLMAP database creation, geometric verification, incremental reconstruction, and camera pose validation in `src/sfm.py`. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed DINOv2 Top-k ablation experiments on all three validation subsets, evaluated clustering quality and runtime, and selected k=10. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed 512 px vs. 1024 px resolution ablation on all three validation subsets and selected 1024 px based on clustering performance. |
-| 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency.|
+| 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
