@@ -56,8 +56,11 @@ The experiments use three validation subsets:
 
 > **Note:** Ground-truth scene labels are used **only** to evaluate the predicted clusters. They are never provided to the clustering algorithms.
 
-<!-- PLACEHOLDER (Şeyma Nur Dağdelen): dataset summary and noisy_subset construction. -->
-> **Placeholder — Dataset summary and `noisy_subset` construction (Şeyma Nur Dağdelen).** Description of the `noisy_subset` (selected outlier images, random seed, split file) and the final image and scene counts.
+**How the `noisy_subset` is built.** `build_noisy_subset` in `src/data.py` takes all images of `stairs` and `imc2023_haiper` and adds 10 outlier images from the other training datasets. The other images are shuffled with `seed = 42`, at most one image is kept per external `(dataset, scene)` pair, and the first ten are used, so every outlier comes from a different scene. Outliers get the scene label `outliers`. The split is saved as `splits/noisy_subset.csv` with the columns `dataset`, `scene` and `image`.
+
+| Scene | stairs_split_1 | stairs_split_2 | fountain | chairs | bike | outliers | Total |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Images in `noisy_subset` | 28 | 23 | 23 | 16 | 15 | 10 | 115 |
 
 ## 4. Assignment 1 — Exploratory Data Analysis
 
@@ -115,10 +118,10 @@ images
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
   -> weighted Louvain communities                               src/models.py: cluster_from_adjacency
   -> two-stage outlier pruning                                  src/outliers.py: prune_outliers_two_stage
-  -> SfM data preparation and COLMAP database integration      src/sfm.py
-  -> Geometric verification and incremental reconstruction    src/sfm.py
-  -> Predicted-cluster reconstruction and pose evaluation    [validated]
-  -> Kaggle submission and final end-to-end validation       [pending]
+  -> SfM data preparation and COLMAP database integration       src/sfm.py
+  -> Geometric verification and incremental reconstruction      src/sfm.py
+  -> Predicted-cluster reconstruction and pose evaluation      src/sfm.py
+  -> Kaggle late submission                                     [pending]
 ```
 
 | Stage | Assignment 1 baseline | Assignment 2 pipeline |
@@ -177,224 +180,137 @@ Overall, SIFT-based feature matching provides a stronger baseline for the select
 
 ### 8.2 Assignment 2: Main Comparison on the Three Validation Subsets
 
-Final numbers are filled in after the run of [`assignment2_solution.ipynb`](assignment2_solution.ipynb) on the real data with the ALIKED + LightGlue backend on a Colab GPU (`min_inliers = 15`).
+Final configuration: DINOv2 Top-10 retrieval, ALIKED + LightGlue at 1024 px, MAGSAC++ (1 px, 0.999), `min_inliers = 15`, weighted Louvain and two-stage outlier pruning. Single run on a Colab GPU; source: `results/main_comparison.csv`.
 
-| Subset | Pipeline | ARI | Precision | Recall | Pairwise F1 | Runtime (s) |
-|---|---|---:|---:|---:|---:|---:|
-| stairs | A1: SIFT + FLANN → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| stairs | A2: Top-k + ALIKED + LightGlue + MAGSAC → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| imc2023_haiper | A1: SIFT + FLANN → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| imc2023_haiper | A2: Top-k + ALIKED + LightGlue + MAGSAC → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| noisy_subset | A1: SIFT + FLANN → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| noisy_subset | A2: Top-k + ALIKED + LightGlue + MAGSAC → Louvain | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| Subset | Pipeline | Pairs Matched | Clusters | ARI | Precision | Recall | Pairwise F1 | False Edges | Merged Clusters | Attached Outliers | Runtime (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| stairs | A1: SIFT + FLANN → Louvain | 1275 | 6 | **0.4559** | **0.7963** | **0.6070** | **0.6888** | 168 | 2 | 0 | 103.42 |
+| stairs | A2: Top-10 + ALIKED + LightGlue + MAGSAC++ → Louvain + pruning | 381 | 6 | 0.2313 | 0.7857 | 0.3138 | 0.4485 | 80 | 4 | 0 | **19.77** |
+| imc2023_haiper | A1: SIFT + FLANN → Louvain | 1431 | 2 | 0.6650 | 0.6657 | **1.0000** | **0.7993** | 161 | 1 | 0 | 180.61 |
+| imc2023_haiper | A2: Top-10 + ALIKED + LightGlue + MAGSAC++ → Louvain + pruning | 326 | 5 | **0.7032** | **1.0000** | 0.6402 | 0.7806 | 0 | 0 | 0 | **26.98** |
+| noisy_subset | A1: SIFT + FLANN → Louvain | 6555 | 4 | 0.3364 | 0.3634 | **0.7367** | 0.4867 | 1396 | 3 | 10 | 228.00 |
+| noisy_subset | A2: Top-10 + ALIKED + LightGlue + MAGSAC++ → Louvain + pruning | 792 | 17 | **0.5555** | **0.6765** | 0.5807 | **0.6249** | 87 | 2 | 0 | **51.54** |
+
+**Discussion**
+
+- **noisy_subset:** the clearest improvement. ARI goes from 0.3364 to 0.5555, false edges from 1,396 to 87, and none of the 10 outliers is attached to a scene cluster any more. Recall drops (0.7367 → 0.5807) because the sparser graph splits some scenes.
+- **imc2023_haiper:** verification removes all 161 false edges, so *bike* and *chairs* are no longer merged (precision 1.0). ARI improves slightly, but F1 is a bit lower than the baseline, whose perfect recall came from the merge itself; A2 splits the 3 scenes into 5 clusters.
+- **stairs:** A2 is worse than the baseline (ARI 0.2313 vs. 0.4559). False edges halve, but the two staircases are so similar that wrong pairs still pass MAGSAC++, and Top-10 retrieval misses most true pairs (Section 8.7).
+- **Runtime:** A2 is 4.4–6.7 times faster because only the top-10 pairs are matched.
 
 ### 8.3 Ablation: `min_inliers` Threshold
 
-Effect of the minimum number of verified inliers per graph edge. *False edges* connect images of different scenes; *merged clusters* contain two or more real scenes.
+Effect of the minimum number of verified inliers per graph edge, measured on the graph before outlier pruning. *False edges* connect images of different scenes; *merged clusters* contain two or more real scenes. Source: `results/min_inliers_ablation.csv`.
 
-| Subset | `min_inliers` | Clusters | False Edges | Merged Clusters | ARI | Pairwise F1 |
-|---|---:|---:|---:|---:|---:|---:|
-| stairs | 15 / 25 / 40 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| imc2023_haiper | 15 / 25 / 40 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
-| noisy_subset | 15 / 25 / 40 | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+| Subset | `min_inliers` | Clusters | Edges | False Edges | False Edge Rate | Merged Clusters | Attached Outliers | ARI | Pairwise F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| stairs | 15 | 6 | 213 | 80 | 37.56% | 4 | 0 | **0.2313** | **0.4485** |
+| stairs | 25 | 8 | 133 | 46 | 34.59% | 4 | 0 | 0.1805 | 0.3958 |
+| stairs | 40 | 12 | 88 | 32 | 36.36% | 5 | 0 | 0.0280 | 0.2303 |
+| imc2023_haiper | 15 | 5 | 201 | 0 | 0.00% | 0 | 0 | **0.7032** | **0.7806** |
+| imc2023_haiper | 25 | 5 | 155 | 0 | 0.00% | 0 | 0 | **0.7032** | **0.7806** |
+| imc2023_haiper | 40 | 5 | 130 | 0 | 0.00% | 0 | 0 | **0.7032** | **0.7806** |
+| noisy_subset | 15 | 12 | 421 | 87 | 20.67% | 2 | 6 | **0.5494** | **0.6204** |
+| noisy_subset | 25 | 17 | 290 | 48 | 16.55% | 2 | 3 | 0.5448 | 0.6141 |
+| noisy_subset | 40 | 22 | 220 | 34 | 15.45% | 2 | 3 | 0.4860 | 0.5553 |
 
-**Selected threshold:** *Placeholder* (the value with the highest ARI and pairwise F1; the lower value is preferred on ties).
+![min_inliers ablation](figures/min_inliers_ablation.png)
+
+**Selected threshold: `min_inliers = 15`.** A higher threshold removes false edges, but it removes even more correct edges, so scenes break into more clusters and ARI never improves. 15 is best on `stairs` and `noisy_subset` and ties on `imc2023_haiper`, which has no false edges at any threshold.
 
 ### 8.4 DINOv2 Global Retrieval and Top-k Ablation
 
-#### DINOv2 Global Retrieval Experiment
+DINOv2 (ViT-S/14) produces 384-dimensional, L2-normalised global embeddings. For each image the k most similar images by cosine similarity are kept as candidate pairs; self-pairs and duplicates are removed. Source: `experiments/topk_ablation/retrieval_ablation.csv`.
 
-DINOv2 (ViT-S/14) was used to extract 384-dimensional
-L2-normalized global image embeddings. Pairwise cosine
-similarities were computed, and the top-k most similar
-images were selected to generate candidate pairs.
+| Subset | Method | Candidate Pairs | Reduction (%) | Candidate Precision | Candidate Recall | Retrieval Time (s) |
+|---|---|---:|---:|---:|---:|---:|
+| stairs | Top-5 | 194 | 84.78 | 0.6495 | 0.1997 | 3.79 |
+| stairs | Top-10 | 381 | 70.12 | 0.5879 | 0.3550 | 3.79 |
+| stairs | Top-20 | 712 | 44.16 | 0.5084 | 0.5737 | 3.79 |
+| stairs | All pairs | 1275 | 0.00 | 0.4949 | 1.0000 | 0.00 |
+| imc2023_haiper | Top-5 | 177 | 87.63 | 0.9944 | 0.3682 | 9.50 |
+| imc2023_haiper | Top-10 | 326 | 77.22 | 0.9908 | 0.6757 | 9.50 |
+| imc2023_haiper | Top-20 | 605 | 57.72 | 0.7769 | 0.9833 | 9.50 |
+| imc2023_haiper | All pairs | 1431 | 0.00 | 0.3340 | 1.0000 | 0.00 |
+| noisy_subset | Top-5 | 408 | 93.78 | 0.7402 | 0.2723 | 13.05 |
+| noisy_subset | Top-10 | 792 | 87.92 | 0.6907 | 0.4932 | 13.05 |
+| noisy_subset | Top-20 | 1501 | 77.10 | 0.5543 | 0.7502 | 13.06 |
+| noisy_subset | All pairs | 6555 | 0.00 | 0.1692 | 1.0000 | 0.00 |
 
-The retrieval pipeline was integrated into Section 4
-of the Assignment 2 notebook and evaluated on all three
-validation subsets using k=10.
+Downstream effect of k with 1024 px images, `min_inliers = 15` and two-stage pruning. Total runtime includes retrieval but not model loading. Source: `experiments/topk_ablation/topk_ablation.csv`.
 
-| Subset | Images | All Pairs | Candidate Pairs | Reduction (%) |
-|---|---:|---:|---:|---:|
-| stairs | 51 | 1275 | 381 | 70.12 |
-| imc2023_haiper | 54 | 1431 | 326 | 77.22 |
-| noisy_subset | 115 | 6555 | 792 | 87.92 |
+| Subset | Method | Candidate Pairs | Clusters | ARI | Precision | Recall | Pairwise F1 | Total Runtime (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| stairs | Top-5 | 194 | 9 | 0.1829 | 0.8393 | 0.2235 | 0.3529 | 17.13 |
+| stairs | Top-10 | 381 | 6 | **0.2313** | 0.7857 | 0.3138 | **0.4485** | 22.77 |
+| stairs | Top-20 | 712 | 6 | 0.0488 | 0.5486 | 0.2504 | 0.3439 | 33.06 |
+| stairs | All pairs | 1275 | 5 | 0.0873 | 0.5783 | 0.3043 | 0.3988 | 45.35 |
+| imc2023_haiper | Top-5 | 177 | 6 | 0.5936 | 1.0000 | 0.5230 | 0.6868 | 28.61 |
+| imc2023_haiper | Top-10 | 326 | 5 | **0.7032** | 1.0000 | 0.6402 | **0.7806** | 37.45 |
+| imc2023_haiper | Top-20 | 605 | 5 | 0.5588 | 0.8604 | 0.5544 | 0.6743 | 51.83 |
+| imc2023_haiper | All pairs | 1431 | 5 | 0.2899 | 0.6071 | 0.3912 | 0.4758 | 74.73 |
+| noisy_subset | Top-5 | 408 | 20 | 0.5425 | 0.7487 | 0.5077 | 0.6051 | 45.63 |
+| noisy_subset | Top-10 | 792 | 17 | **0.5555** | 0.6765 | 0.5807 | **0.6249** | 62.60 |
+| noisy_subset | Top-20 | 1501 | 16 | 0.4654 | 0.5404 | 0.5789 | 0.5590 | 89.31 |
+| noisy_subset | All pairs | 6555 | 9 | 0.4101 | 0.4705 | 0.5825 | 0.5205 | 213.51 |
 
-An additional retrieval quality test was conducted on
-the imc2023_haiper subset:
-
-| Metric | Result |
-|---|---:|
-| Total same-scene pairs | 478 |
-| Selected same-scene pairs | 323 |
-| Candidate precision | 0.9908 |
-| Candidate recall | 0.6757 |
-
-The retrieval stage successfully reduced the number of
-candidate pairs while maintaining high candidate precision
-on imc2023_haiper. Self-pairs and duplicate pairs were
-excluded during candidate generation.
-
-See [dinov2_embedding_test.ipynb](dinov2_embedding_test.ipynb)
-for individual and combined retrieval tests.
-
-
-#### DINOv2 Top-k Ablation Study
-
-The effect of candidate pair selection was evaluated using
-k = 5, 10, and 20, alongside exhaustive matching (All pairs).
-All experiments were conducted on a Tesla T4 GPU with
-1024 px image resolution, 2048 maximum keypoints,
-min_inliers = 15, and two-stage outlier pruning enabled.
-
-| Subset | Method | Candidate Pairs | ARI | Pairwise F1 | Total Runtime (s) |
-|---|---|---:|---:|---:|---:|
-| stairs | Top-5 | 194 | 0.1829 | 0.3529 | 44.71 |
-| stairs | Top-10 | 381 | 0.2313 | 0.4485 | 50.75 |
-| stairs | Top-20 | 712 | 0.0488 | 0.3439 | 60.75 |
-| stairs | All pairs | 1275 | 0.0873 | 0.3988 | 43.33 |
-| imc2023_haiper | Top-5 | 177 | 0.5936 | 0.6868 | 63.16 |
-| imc2023_haiper | Top-10 | 326 | 0.7032 | 0.7806 | 68.15 |
-| imc2023_haiper | Top-20 | 605 | 0.5588 | 0.6743 | 82.66 |
-| imc2023_haiper | All pairs | 1431 | 0.2899 | 0.4758 | 71.93 |
-| noisy_subset | Top-5 | 408 | 0.5425 | 0.6051 | 50.47 |
-| noisy_subset | Top-10 | 792 | 0.5555 | 0.6249 | 65.31 |
-| noisy_subset | Top-20 | 1501 | 0.4654 | 0.5590 | 89.95 |
-| noisy_subset | All pairs | 6555 | 0.4101 | 0.5205 | 204.86 |
+![Top-k ablation](figures/topk_ablation.png)
 
 **Discussion**
 
-- Top-10 achieved the highest ARI and Pairwise F1 across
-  all three validation subsets.
-- On noisy_subset, Top-10 reduced the candidate pair count
-  by 87.92% and total runtime by 68.12%.
-- On stairs, the retrieval overhead exceeded the time saved
-  during local matching.
-- Based on these validation results, k=10 was retained.
+- Top-10 has the highest ARI and pairwise F1 on all three subsets, so k = 10 is used everywhere else.
+- Matching all pairs is slower *and* worse: the extra pairs are mostly different-scene pairs, and some of them pass verification and link scenes together.
+- Compared with all pairs, Top-10 cuts the total runtime by 49.8% on `stairs`, 49.9% on `imc2023_haiper` and 70.7% on `noisy_subset`.
+- The weak point is candidate recall: at k = 10 only 35.5% of the true same-scene pairs of `stairs` are retrieved.
 
-Runtime includes global retrieval, local matching,
-geometric verification, clustering, and outlier pruning,
-but excludes model loading. Results are based on single
-runs on partially overlapping validation subsets.
-
-See [assignment2_solution.ipynb](assignment2_solution.ipynb)
-for detailed retrieval metrics and comparison figures.
+See [dinov2_embedding_test.ipynb](dinov2_embedding_test.ipynb) for the unit and integration tests of the retrieval module.
 
 ### 8.5 Image Resolution Ablation (512 px vs. 1024 px)
 
-The effect of image resolution on clustering performance
-was evaluated using maximum image sizes of 512 px and
-1024 px while preserving the original aspect ratio.
+Maximum image side of 512 px or 1024 px (aspect ratio kept). Top-10 pairs, ALIKED + LightGlue, MAGSAC++, `min_inliers = 15` and two-stage pruning are fixed. Runtime covers matching, verification and clustering, but not retrieval or model loading. Source: `experiments/resolution_ablation/resolution_ablation.csv`.
 
-Top-10 candidate pairs, ALIKED, LightGlue, MAGSAC++,
-min_inliers = 15, and two-stage outlier pruning were kept
-fixed across all experiments.
+| Subset | Resolution | Clusters | ARI | Precision | Recall | Pairwise F1 | Edges | False Edges | Runtime (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| stairs | 512 | 22 | -0.0013 | 0.4912 | 0.0887 | 0.1503 | 183 | 72 | 16.85 |
+| stairs | 1024 | 6 | **0.2313** | 0.7857 | 0.3138 | **0.4485** | 213 | 80 | 19.23 |
+| imc2023_haiper | 512 | 20 | 0.4590 | 1.0000 | 0.3891 | 0.5602 | 156 | 0 | 21.90 |
+| imc2023_haiper | 1024 | 5 | **0.7032** | 1.0000 | 0.6402 | **0.7806** | 201 | 0 | 27.73 |
+| noisy_subset | 512 | 34 | 0.4430 | 0.6398 | 0.4373 | 0.5196 | 349 | 82 | 37.58 |
+| noisy_subset | 1024 | 17 | **0.5555** | 0.6765 | 0.5807 | **0.6249** | 421 | 87 | 47.37 |
 
-| Subset | Resolution | ARI | Pairwise F1 | Runtime (s) |
-|---|---:|---:|---:|---:|
-| stairs | 512 | -0.0013 | 0.1503 | 15.95 |
-| stairs | 1024 | 0.2313 | 0.4485 | 17.81 |
-| imc2023_haiper | 512 | 0.4590 | 0.5602 | 20.17 |
-| imc2023_haiper | 1024 | 0.7032 | 0.7806 | 27.72 |
-| noisy_subset | 512 | 0.4430 | 0.5196 | 37.47 |
-| noisy_subset | 1024 | 0.5555 | 0.6249 | 46.29 |
+![Resolution ablation](figures/resolution_ablation.png)
 
-**Discussion**
-
-- The 1024 px setting achieved higher ARI and Pairwise F1
-  across all three validation subsets.
-- The 512 px setting reduced runtime but increased
-  scene fragmentation.
-- Based on these results, 1024 px was retained for
-  subsequent experiments.
-
-Runtime includes local matching, geometric verification,
-clustering and outlier pruning, but excludes global
-retrieval, model loading and warm-up.
-
-See Section 9 of
-[assignment2_solution.ipynb](assignment2_solution.ipynb)
-for detailed results and comparison figures.
-
+**Discussion.** 1024 px is better on every subset. At 512 px fewer correct pairs reach 15 inliers, so the scenes fall apart into many small clusters (22, 20 and 34 clusters) and recall drops. The time saved at 512 px is small (14–26%), so 1024 px is kept.
 
 ### 8.6 Two-Stage Outlier Detection and Pruning
 
-A two-stage graph-based outlier pruning method was implemented
-to improve the clustering results after weighted Louvain community detection.
+The pruning runs after weighted Louvain and works on the existing graph:
 
-- **Cluster-level pruning:** Detects weak clusters using median and
-  maximum edge weights.
-- **Node-level pruning:** Detects weakly connected images using
-  node degree, weighted degree, and strongest edge weight.
+- **Cluster-level pruning** marks weak clusters using their median and maximum edge weights.
+- **Node-level pruning** marks weakly connected images using degree, weighted degree and the strongest edge weight.
 
-Rejected images are represented as singleton clusters without
-removing them from the original graph.
+Rejected images become single-image clusters; nothing is removed from the graph. The saved 1024 px adjacency matrices are reused, so only clustering and pruning are repeated. Source: `experiments/outlier_pruning_ablation/outlier_pruning_ablation.csv`.
 
-The method was evaluated on the noisy_subset containing
-115 images and 10 ground-truth outliers.
+| Subset | Stage | Clusters | ARI | Precision | Recall | Pairwise F1 | Detected Outliers | Attached Outliers | False Outliers | Pruning Time (s) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| stairs | Before pruning | 6 | 0.2313 | 0.7857 | 0.3138 | 0.4485 | 0 | 0 | 1 | – |
+| stairs | After pruning | 6 | 0.2313 | 0.7857 | 0.3138 | 0.4485 | 0 | 0 | 1 | 0.0037 |
+| imc2023_haiper | Before pruning | 5 | 0.7032 | 1.0000 | 0.6402 | 0.7806 | 0 | 0 | 0 | – |
+| imc2023_haiper | After pruning | 5 | 0.7032 | 1.0000 | 0.6402 | 0.7806 | 0 | 0 | 0 | 0.0040 |
+| noisy_subset | Before pruning | 12 | 0.5494 | 0.6660 | 0.5807 | 0.6204 | 4 | 6 | 1 | – |
+| noisy_subset | After pruning | 17 | **0.5555** | **0.6765** | 0.5807 | **0.6249** | **10** | **0** | 1 | 0.0070 |
 
-| Method | Clusters | ARI | Precision | Recall | Pairwise F1 | Detected Outliers | Attached Outliers | False Outliers |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| Before Pruning | 12 | 0.5494 | 0.6660 | 0.5807 | 0.6204 | 4 | 6 | 1 |
-| Node-level Pruning | 12 | 0.5494 | 0.6660 | 0.5807 | 0.6204 | 4 | 6 | 1 |
-| Cluster-level Pruning | 17 | 0.5555 | 0.6765 | 0.5807 | 0.6249 | 10 | 0 | 1 |
-| Two-stage Pruning | 17 | 0.5555 | 0.6765 | 0.5807 | 0.6249 | 10 | 0 | 1 |
+![Outlier pruning ablation](figures/outlier_pruning_ablation.png)
 
-The two-stage method increased outlier detection recall from 40%
-to 100% on noisy_subset without introducing additional false outlier
-predictions or reducing pairwise recall.
+**Discussion.** On `noisy_subset` the pruning detects all 10 outliers (4 before) without adding a false outlier or lowering recall. On the two clean subsets the clusters do not change. The extra cost is below 0.01 s. The thresholds were tuned on these same subsets, so the result still needs to be checked on unseen data.
 
-Additional validation was performed on the clean subsets:
-
-| Subset | ARI Before | ARI After | F1 Before | F1 After |
-|---|---:|---:|---:|---:|
-| stairs | 0.2313 | 0.2313 | 0.4485 | 0.4485 |
-| imc2023_haiper | 0.7032 | 0.7032 | 0.7806 | 0.7806 |
-
-The method preserved the clustering results on both clean subsets
-and was successfully integrated into the Assignment 2 notebook
-through the optional postprocess interface.
-
-These results are preliminary. Thresholds were developed using
-the validation subsets, and independent validation is required
-to assess generalization.
-
-See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb)
-and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb)
-for implementation tests and detailed experiments.
-
-
-#### Controlled Before/After Pruning Ablation
-
-A controlled ablation study was conducted on all three validation subsets using Top-10 candidate pairs, a maximum image size of 1024 px, and min_inliers = 15.
-
-The previously saved weighted adjacency matrices were reused to isolate the effect of outlier pruning without repeating feature extraction, matching, or geometric verification.
-
-| Subset | Clusters Before | Clusters After | False Outliers Before | False Outliers After | Pruning Time (s) |
-|---|---:|---:|---:|---:|---:|
-| stairs | 6 | 6 | 1 | 1 | 0.0040 |
-| imc2023_haiper | 5 | 5 | 0 | 0 | 0.0038 |
-| noisy_subset | 12 | 17 | 1 | 1 | 0.0084 |
-
-**Discussion**
-
-- Outlier pruning preserved clustering performance on both clean subsets.
-- On noisy_subset, all 10 ground-truth outliers were detected without increasing the number of false outliers.
-- All images were preserved without duplicate cluster assignments.
-- The additional pruning runtime was below 0.01 seconds on all three subsets in a Colab CPU runtime.
-- All final cluster partitions matched the previously saved 1024 px experiment results.
-
-Based on these validation results, two-stage outlier pruning was retained in the final pipeline.
-
-See Section 9.1 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for the controlled ablation experiment and comparison figures.
-
+See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb) and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb) for the unit tests and earlier experiments.
 
 ### 8.7 Error Analysis
 
-Error analysis was conducted on all three validation subsets using the selected configuration: Top-10 retrieval, 1024 px maximum image size, min_inliers = 15, and two-stage outlier pruning.
+Selected configuration: Top-10, 1024 px, `min_inliers = 15`, two-stage pruning. Sources: `experiments/error_analysis/*.csv`.
 
-Previously saved candidate pair statistics, adjacency matrices, and cluster assignments were used without repeating feature extraction or matching.
-
-#### Graph-Level Error Analysis
+**Graph level**
 
 | Subset | True Same-Scene Pairs | Missed by Retrieval | Rejected True Candidates | True Edges | False Edges | False Edge Rate |
 |---|---:|---:|---:|---:|---:|---:|
@@ -402,7 +318,7 @@ Previously saved candidate pair statistics, adjacency matrices, and cluster assi
 | imc2023_haiper | 478 | 155 | 122 | 201 | 0 | 0.00% |
 | noisy_subset | 1109 | 562 | 213 | 334 | 87 | 20.67% |
 
-#### Cluster-Level Error Analysis
+**Cluster level**
 
 | Subset | True Scenes | Predicted Clusters | Split Scenes | Merged Clusters | Attached Outliers |
 |---|---:|---:|---:|---:|---:|
@@ -410,24 +326,24 @@ Previously saved candidate pair statistics, adjacency matrices, and cluster assi
 | imc2023_haiper | 3 | 5 | 1 | 0 | 0 |
 | noisy_subset | 5 | 17 | 3 | 2 | 0 |
 
-#### Visual Error Analysis
+**Visual examples**
 
-Four representative image pairs were examined:
+| Case | Subset | Images | Same Scene | Verified Inliers |
+|---|---|---|---|---:|
+| False edge and scene merge | stairs | `stairs_split_1_1710453704934` – `stairs_split_2_1710453745156` | No | 207 |
+| Missed by retrieval | imc2023_haiper | `fountain_image_116` – `fountain_image_082` | Yes | not matched |
+| Rejected true candidate | imc2023_haiper | `fountain_image_056` – `fountain_image_166` | Yes | 14 |
+| Outlier corrected by pruning | noisy_subset | Grand Place (Brussels) – Buckingham Palace | No (two outliers) | 66 |
 
-- **False Edge and Scene Merge:** Two images from different staircase scenes produced 207 verified inliers. Repetitive structures and high visual similarity likely contributed to the incorrect connection.
-- **Missed by Retrieval:** Two images from the same fountain scene were not selected as candidate pairs, potentially due to viewpoint and framing differences.
-- **Rejected True Candidate:** A same-scene fountain image pair produced 14 verified inliers and was rejected because it did not reach the minimum threshold of 15.
-- **Outlier Corrected by Pruning:** Two unrelated architectural images produced 66 inliers and were initially grouped together. Two-stage pruning successfully separated them into singleton clusters.
+![Visual error analysis](figures/visual_error_analysis.jpg)
 
-#### Discussion
+**Discussion**
 
-The stairs subset remains challenging due to repetitive architectural patterns and false cross-scene connections. The imc2023_haiper subset contains no false edges, but missing connections still result in scene fragmentation.
+- **stairs:** retrieval loses 407 of 631 true pairs, and 37.56% of the remaining edges are false. The two staircases share almost identical steps and railings, so a wrong pair can have 207 inliers that all fit one epipolar geometry.
+- **imc2023_haiper:** there are no false edges, so all errors are splits. True fountain pairs are lost either by retrieval (strong viewpoint change) or by the threshold (14 inliers, one below 15).
+- **noisy_subset:** both problems appear, but no outlier stays attached. Two unrelated building facades with 66 inliers were grouped first and then separated by the pruning.
 
-Although two-stage outlier pruning successfully isolated all 10 ground-truth outliers in noisy_subset, scene merging and fragmentation errors remain.
-
-These findings highlight the remaining limitations of the current pipeline on the selected validation subsets.
-
-See Section 10 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for detailed tables and visual error examples.
+The remaining errors come from retrieval recall and repetitive structures, not from outliers.
 
 ### 8.8 Structure-from-Motion Experiments
 
@@ -473,52 +389,82 @@ rotation matrix validity checks.
 Although the SIFT baseline performed better on this
 scene, the experiment confirms that the custom matching
 pipeline is compatible with PyCOLMAP reconstruction.
-Further performance optimization and camera pose
-accuracy evaluation will be conducted in later stages.
 
 See [sfm_custom_matches_test.ipynb](sfm_custom_matches_test.ipynb)
 for implementation details and validation tests.
 
-#### 8.8.3 Final Camera Pose Evaluation
+#### 8.8.3 Reconstruction of the Predicted Clusters
 
-Structure-from-Motion was applied to the predicted clusters of all three validation subsets using Top-10 candidate retrieval, 1024 px image resolution, and two-stage outlier pruning.
+SfM was run with PyCOLMAP on every predicted cluster of the final configuration; single-image clusters were skipped. The ALIKED + LightGlue matches were imported into a COLMAP database, verified geometrically and reconstructed incrementally. Source: `experiments/sfm/sfm_reconstruction_results.csv`.
 
-Unlike the preliminary SfM experiments, reconstruction was performed on predicted clusters rather than ground-truth scenes. Singleton clusters were excluded from reconstruction.
+| Subset | Cluster | Images | Candidate Pairs | Registered | Registration Rate (%) | 3D Points | Mean Reprojection Error (px) | Runtime (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| stairs | 0 | 10 | 28 | 2 | 20.00 | 48 | 0.889 | 3.36 |
+| stairs | 1 | 14 | 52 | 2 | 14.29 | 47 | 0.911 | 5.49 |
+| stairs | 3 | 5 | 9 | 5 | 100.00 | 127 | 0.983 | 3.48 |
+| stairs | 4 | 8 | 25 | 5 | 62.50 | 439 | 0.992 | 4.74 |
+| stairs | 5 | 13 | 44 | 11 | 84.62 | 321 | 0.922 | 15.41 |
+| imc2023_haiper | 0 | 15 | 86 | 12 | 80.00 | 913 | 0.874 | 14.89 |
+| imc2023_haiper | 1 | 16 | 96 | 16 | 100.00 | 780 | 0.838 | 63.28 |
+| imc2023_haiper | 2 | 7 | 18 | 7 | 100.00 | 1142 | 0.881 | 4.67 |
+| imc2023_haiper | 3 | 10 | 32 | 10 | 100.00 | 2005 | 0.936 | 8.92 |
+| imc2023_haiper | 4 | 6 | 12 | 6 | 100.00 | 721 | 0.873 | 3.76 |
+| noisy_subset | 2 | 15 | 86 | 12 | 80.00 | 762 | 0.965 | 12.12 |
+| noisy_subset | 3 | 16 | 96 | 16 | 100.00 | 650 | 0.907 | 80.61 |
+| noisy_subset | 4 | 13 | 51 | 13 | 100.00 | 2265 | 0.877 | 8.88 |
+| noisy_subset | 5 | 10 | 32 | 10 | 100.00 | 2003 | 0.936 | 7.80 |
+| noisy_subset | 14 | 23 | 155 | 18 | 78.26 | 1170 | 1.036 | 197.86 |
+| noisy_subset | 15 | 27 | 134 | 10 | 37.04 | 91 | 1.115 | 19.22 |
 
-#### SfM Reconstruction Results
-
-| Subset | SfM Jobs | Successful Reconstructions | Input Images | Registered Images | Registration Rate (%) |
+| Subset | SfM Jobs | Models Produced | Input Images | Registered Images | Registration Rate (%) |
 |---|---:|---:|---:|---:|---:|
-| stairs | 5 | 4 | 50 | 22 | 44.00 |
-| imc2023_haiper | 5 | 5 | 54 | 45 | 83.33 |
-| noisy_subset | 6 | 6 | 104 | 73 | 70.19 |
+| stairs | 5 | 5 | 50 | 25 | 50.00 |
+| imc2023_haiper | 5 | 5 | 54 | 51 | 94.44 |
+| noisy_subset | 6 | 6 | 104 | 79 | 75.96 |
 
-Overall, 15 out of 16 reconstruction jobs produced a model, and camera poses were recovered for 140 images.
+All 16 jobs produced a model and 155 of 208 images were registered. All 155 recovered poses passed the rotation-matrix and numerical validity checks (`camera_pose_validation.csv`).
 
-#### Camera Pose Accuracy Evaluation
+#### 8.8.4 Camera Pose Accuracy
 
-Predicted camera centers were aligned with ground-truth camera centers using Umeyama similarity transformation (Sim(3)). Each eligible reconstruction was evaluated against its dominant ground-truth scene to avoid combining different scene coordinate systems.
+The predicted camera centres of each cluster are aligned to the ground truth with a Sim(3) (Umeyama) transform, using the dominant ground-truth scene of the cluster. The centre error is normalised by the RMS radius of the ground-truth camera centres of that scene. Clusters with fewer than three usable poses are not evaluated. Sources: `experiments/sfm/camera_pose_cluster_results.csv`, `camera_pose_evaluation_summary.csv`.
 
-The normalized center error was calculated relative to the RMS radius of the ground-truth camera centers of each scene.
+| Subset | Cluster | Dominant Scene | Evaluated Images | Median Normalised Centre Error (%) | Median Rotation Error (°) | Status |
+|---|---:|---|---:|---:|---:|---|
+| stairs | 0 | stairs_split_1 | 0 | – | – | insufficient poses |
+| stairs | 1 | stairs_split_1 | 0 | – | – | insufficient poses |
+| stairs | 3 | stairs_split_2 | 4 | 86.78 | 126.74 | aligned |
+| stairs | 4 | stairs_split_2 | 3 | 60.22 | 171.74 | aligned |
+| stairs | 5 | stairs_split_2 | 9 | 79.15 | 113.78 | aligned |
+| imc2023_haiper | 0 | bike | 13 | 33.90 | 11.68 | aligned |
+| imc2023_haiper | 1 | chairs | 9 | 46.48 | 143.56 | aligned |
+| imc2023_haiper | 2 | fountain | 7 | 0.14 | 0.12 | aligned |
+| imc2023_haiper | 3 | fountain | 10 | 0.11 | 0.23 | aligned |
+| imc2023_haiper | 4 | fountain | 6 | 0.16 | 0.25 | aligned |
+| noisy_subset | 2 | bike | 12 | 33.19 | 10.16 | aligned |
+| noisy_subset | 3 | chairs | 9 | 1.78 | 1.31 | aligned |
+| noisy_subset | 4 | fountain | 13 | 0.11 | 0.13 | aligned |
+| noisy_subset | 5 | fountain | 10 | 0.10 | 0.23 | aligned |
+| noisy_subset | 14 | stairs_split_2 | 10 | 85.83 | 151.80 | aligned |
+| noisy_subset | 15 | stairs_split_1 | 0 | – | – | insufficient poses |
 
-| Subset | Ground-Truth Inlier Images | Evaluated Images | Evaluation Coverage (%) | Median Normalized Center Error (%) | Median Rotation Error (deg) |
+| Subset | Ground-Truth Inlier Images | Evaluated Images | Evaluation Coverage (%) | Median Normalised Centre Error (%) | Median Rotation Error (°) |
 |---|---:|---:|---:|---:|---:|
-| stairs | 51 | 16 | 31.37 | 71.5642 | 114.7568 |
-| imc2023_haiper | 54 | 45 | 83.33 | 0.2516 | 0.5241 |
-| noisy_subset | 105 | 54 | 51.43 | 1.7121 | 1.2916 |
+| stairs | 51 | 16 | 31.37 | 71.56 | 114.76 |
+| imc2023_haiper | 54 | 45 | 83.33 | 0.25 | 0.52 |
+| noisy_subset | 105 | 54 | 51.43 | 1.71 | 1.29 |
 
-#### Discussion
+> **Note.** The pose evaluation files come from an earlier SfM run than the reconstruction table in 8.8.3. That run registered 140 images, so the evaluated image counts of some clusters do not match the registered counts above (for example *chairs*: 16 registered, 9 evaluated).
 
-- The imc2023_haiper subset achieved the highest evaluation coverage and the lowest median pose errors.
-- The stairs subset remained challenging due to incorrect scene connections, limited image registration, and substantial camera pose errors.
-- The noisy_subset achieved relatively low median pose errors, but only 51.43% of its ground-truth inlier images could be evaluated.
-- Low median errors do not imply that all reconstructed clusters achieved accurate camera poses.
+**Discussion**
 
-These results represent a local, alignment-based camera pose evaluation rather than the official Kaggle competition score. The evaluation is conditional on successful registration and alignment, and the same camera correspondences are used for alignment and error measurement.
+- The *fountain* clusters are reconstructed almost perfectly (median centre error ≤ 0.16%, rotation error ≤ 0.25°).
+- *bike* is usable but less accurate (about 33–34% centre error, 10–12° rotation error). *chairs* is accurate in one run (1.78%, 1.31°) and fails in the other (46.48%, 143.56°).
+- The `stairs` clusters fail: few images are registered and the rotation errors are above 110°, which matches the scene mixing in 8.7.
+- The subset medians are dominated by the fountain images and hide the bad clusters, so the per-cluster table is the better summary.
 
-See Section 11 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for reconstruction, camera pose validation, and accuracy evaluation.
+This is a local, alignment-based check and not the official Kaggle metric. The same correspondences are used for alignment and for measuring the error, so the numbers are optimistic.
 
-
+See Section 11 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for the reconstruction and evaluation code.
 
 ## 9. Repository Structure
 
@@ -542,6 +488,7 @@ GROUP38_CENG313/
 │   ├── outliers.py                    # Two-stage graph-based outlier pruning
 │   ├── sfm.py                         # SfM database, verification and reconstruction
 │   └── utils.py                       # Evaluation, comparison and plotting
+├── figures/                           # Result plots of the final Colab run (used in this README)
 ├── data/                              # Not committed (Kaggle rules and file size)
 └── submissions/                       # Kaggle submission score screenshots
 ```
@@ -592,8 +539,8 @@ The notebooks expect `train_labels.csv` and `train/<dataset>/` image folders in 
 
 1. Open [`assignment2_solution.ipynb`](assignment2_solution.ipynb) in Google Colab and select a GPU runtime.
 2. Run Section 1: it installs the pinned packages and verifies ALIKED and LightGlue on the GPU.
-3. Make sure `DATA_DIR` contains the data and that the `noisy_subset` split file is available at `DATA_DIR/splits/noisy_subset.csv`.
-4. Select *Runtime → Run all*. Result tables and figures are saved to `DATA_DIR/results/`.
+3. Make sure `DATA_DIR` contains `train_labels.csv` and the `train/` images. The `noisy_subset` split file is created by the notebook (Section 2.1).
+4. Select *Runtime → Run all*. Result tables, figures and intermediate files are saved to `results/` and `experiments/` inside `DATA_DIR`. If `DATA_DIR` is read-only (for example a shared Drive folder with viewer rights), they are saved under `/content` instead, and the notebook still runs to the end.
 5. If `train_labels.csv` is not found, the notebook runs in **smoke-test mode** on synthetic images with a CPU fallback matcher; these outputs only confirm that the code runs and are not results.
 
 ## 11. Progress Log
@@ -623,13 +570,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
-| 2026-12-30 | Both | Final run on Colab, results tables, and Kaggle submission |
+| 2026-12-30 | Both | Final run on Colab; result tables, figures and discussion added to the README and the notebook |
 
-<!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
 ## 12. Kaggle Submission History
 
-> **Placeholder — Kaggle submission history (Şeyma Nur Dağdelen).** Screenshots of the submission scores are stored in [`submissions/`](submissions/).
-
-| Date | Notebook / Method | Public Score | Private Score | Notes |
-|---|---|---:|---:|---|
-| *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* | *Placeholder* |
+> **Pending.** The Kaggle late submission has not been made yet, so there is no public or private score so far. When it is made, the scores will be added here and the screenshot will be stored in [`submissions/`](submissions/). Until then, all results in this README are measured on the three validation subsets built from the training data.

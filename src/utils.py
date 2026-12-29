@@ -165,6 +165,27 @@ def save_results(results_df, path):
     return path
 
 
+def writable_dir(preferred, fallback):
+    """Return ``preferred`` if files can be written there, otherwise ``fallback``.
+
+    Used for the output folders of the notebook: on a read-only copy of the
+    shared data folder (for example a Drive folder shared as viewer), results
+    are written to ``fallback`` instead, so every cell still runs.
+    """
+    import os
+    import tempfile
+
+    try:
+        os.makedirs(preferred, exist_ok=True)
+        with tempfile.NamedTemporaryFile(dir=preferred):
+            pass
+        return preferred
+    except OSError:
+        os.makedirs(fallback, exist_ok=True)
+        print(f"{preferred} is not writable; outputs are saved to {fallback}.")
+        return fallback
+
+
 # ---------------------------------------------------------------------------
 # Graph diagnostics: false cross-scene edges and merges
 # ---------------------------------------------------------------------------

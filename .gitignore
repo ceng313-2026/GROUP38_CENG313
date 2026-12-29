@@ -27,3 +27,6 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+
+# Notebook outputs when the data folder is not writable
+outputs/
