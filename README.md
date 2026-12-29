@@ -115,9 +115,10 @@ images
   -> weighted adjacency matrix of inliers (>= min_inliers)      src/models.py: build_weighted_adjacency
   -> weighted Louvain communities                               src/models.py: cluster_from_adjacency
   -> two-stage outlier pruning                                  src/outliers.py: prune_outliers_two_stage
-  -> SfM data preparation and COLMAP database integration    src/sfm.py
-  -> geometric verification and incremental reconstruction  src/sfm.py
-  -> full pipeline integration and Kaggle submission         [pending]
+  -> SfM data preparation and COLMAP database integration      src/sfm.py
+  -> Geometric verification and incremental reconstruction    src/sfm.py
+  -> Predicted-cluster reconstruction and pose evaluation    [validated]
+  -> Kaggle submission and final end-to-end validation       [pending]
 ```
 
 | Stage | Assignment 1 baseline | Assignment 2 pipeline |
@@ -481,6 +482,44 @@ for implementation details and validation tests.
 
 #### 8.8.3 Final Camera Pose Evaluation
 
+Structure-from-Motion was applied to the predicted clusters of all three validation subsets using Top-10 candidate retrieval, 1024 px image resolution, and two-stage outlier pruning.
+
+Unlike the preliminary SfM experiments, reconstruction was performed on predicted clusters rather than ground-truth scenes. Singleton clusters were excluded from reconstruction.
+
+#### SfM Reconstruction Results
+
+| Subset | SfM Jobs | Successful Reconstructions | Input Images | Registered Images | Registration Rate (%) |
+|---|---:|---:|---:|---:|---:|
+| stairs | 5 | 4 | 50 | 22 | 44.00 |
+| imc2023_haiper | 5 | 5 | 54 | 45 | 83.33 |
+| noisy_subset | 6 | 6 | 104 | 73 | 70.19 |
+
+Overall, 15 out of 16 reconstruction jobs produced a model, and camera poses were recovered for 140 images.
+
+#### Camera Pose Accuracy Evaluation
+
+Predicted camera centers were aligned with ground-truth camera centers using Umeyama similarity transformation (Sim(3)). Each eligible reconstruction was evaluated against its dominant ground-truth scene to avoid combining different scene coordinate systems.
+
+The normalized center error was calculated relative to the RMS radius of the ground-truth camera centers of each scene.
+
+| Subset | Ground-Truth Inlier Images | Evaluated Images | Evaluation Coverage (%) | Median Normalized Center Error (%) | Median Rotation Error (deg) |
+|---|---:|---:|---:|---:|---:|
+| stairs | 51 | 16 | 31.37 | 71.5642 | 114.7568 |
+| imc2023_haiper | 54 | 45 | 83.33 | 0.2516 | 0.5241 |
+| noisy_subset | 105 | 54 | 51.43 | 1.7121 | 1.2916 |
+
+#### Discussion
+
+- The imc2023_haiper subset achieved the highest evaluation coverage and the lowest median pose errors.
+- The stairs subset remained challenging due to incorrect scene connections, limited image registration, and substantial camera pose errors.
+- The noisy_subset achieved relatively low median pose errors, but only 51.43% of its ground-truth inlier images could be evaluated.
+- Low median errors do not imply that all reconstructed clusters achieved accurate camera poses.
+
+These results represent a local, alignment-based camera pose evaluation rather than the official Kaggle competition score. The evaluation is conditional on successful registration and alignment, and the same camera correspondences are used for alignment and error measurement.
+
+See Section 11 of [assignment2_solution.ipynb](assignment2_solution.ipynb) for reconstruction, camera pose validation, and accuracy evaluation.
+
+
 
 ## 9. Repository Structure
 
@@ -584,7 +623,7 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed 512 px vs. 1024 px resolution ablation on all three validation subsets and selected 1024 px based on clustering performance. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency.|
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
-| *Placeholder* | Şeyma Nur Dağdelen | SfM and submission |
+| 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
 | *Placeholder* | Both | Final run on Colab, results tables, and Kaggle submission |
 
 <!-- PLACEHOLDER (Şeyma Nur Dağdelen): Kaggle submission history. -->
