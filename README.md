@@ -422,45 +422,45 @@ SfM was run with PyCOLMAP on every predicted cluster of the final configuration;
 | imc2023_haiper | 5 | 5 | 54 | 51 | 94.44 |
 | noisy_subset | 6 | 6 | 104 | 79 | 75.96 |
 
-All 16 jobs produced a model and 155 of 208 images were registered. All 155 recovered poses passed the rotation-matrix and numerical validity checks (`camera_pose_validation.csv`).
+All 16 jobs produced a model and 155 of 208 images were registered. All 155 recovered poses passed the rotation-matrix and numerical validity checks.
 
 #### 8.8.4 Camera Pose Accuracy
 
-The predicted camera centres of each cluster are aligned to the ground truth with a Sim(3) (Umeyama) transform, using the dominant ground-truth scene of the cluster. The centre error is normalised by the RMS radius of the ground-truth camera centres of that scene. Clusters with fewer than three usable poses are not evaluated. Sources: `experiments/sfm/camera_pose_cluster_results.csv`, `camera_pose_evaluation_summary.csv`.
+For each cluster, only images from its dominant ground-truth scene are compared with the ground truth; images of another scene would be in a different coordinate frame. The predicted camera centres are aligned to the ground truth with a Sim(3) (Umeyama) transform, and the centre error is normalised by the RMS radius of the ground-truth camera centres of that scene. Clusters with fewer than three comparable poses are skipped. Values are taken from the saved outputs of Section 11.3 of the notebook.
 
-| Subset | Cluster | Dominant Scene | Evaluated Images | Median Normalised Centre Error (%) | Median Rotation Error (°) | Status |
-|---|---:|---|---:|---:|---:|---|
-| stairs | 0 | stairs_split_1 | 0 | – | – | insufficient poses |
-| stairs | 1 | stairs_split_1 | 0 | – | – | insufficient poses |
-| stairs | 3 | stairs_split_2 | 4 | 86.78 | 126.74 | aligned |
-| stairs | 4 | stairs_split_2 | 3 | 60.22 | 171.74 | aligned |
-| stairs | 5 | stairs_split_2 | 9 | 79.15 | 113.78 | aligned |
-| imc2023_haiper | 0 | bike | 13 | 33.90 | 11.68 | aligned |
-| imc2023_haiper | 1 | chairs | 9 | 46.48 | 143.56 | aligned |
-| imc2023_haiper | 2 | fountain | 7 | 0.14 | 0.12 | aligned |
-| imc2023_haiper | 3 | fountain | 10 | 0.11 | 0.23 | aligned |
-| imc2023_haiper | 4 | fountain | 6 | 0.16 | 0.25 | aligned |
-| noisy_subset | 2 | bike | 12 | 33.19 | 10.16 | aligned |
-| noisy_subset | 3 | chairs | 9 | 1.78 | 1.31 | aligned |
-| noisy_subset | 4 | fountain | 13 | 0.11 | 0.13 | aligned |
-| noisy_subset | 5 | fountain | 10 | 0.10 | 0.23 | aligned |
-| noisy_subset | 14 | stairs_split_2 | 10 | 85.83 | 151.80 | aligned |
-| noisy_subset | 15 | stairs_split_1 | 0 | – | – | insufficient poses |
+| Subset | Cluster | Dominant Scene | Registered | Evaluated | Median Normalised Centre Error (%) | Median Rotation Error (°) | Status |
+|---|---:|---|---:|---:|---:|---:|---|
+| stairs | 0 | stairs_split_1 | 2 | 0 | – | – | insufficient poses |
+| stairs | 1 | stairs_split_1 | 2 | 0 | – | – | insufficient poses |
+| stairs | 3 | stairs_split_2 | 5 | 4 | 87.56 | 108.02 | aligned |
+| stairs | 4 | stairs_split_2 | 5 | 4 | 55.19 | 128.00 | aligned |
+| stairs | 5 | stairs_split_2 | 11 | 9 | 73.14 | 162.78 | aligned |
+| imc2023_haiper | 0 | bike | 12 | 12 | 28.40 | 13.47 | aligned |
+| imc2023_haiper | 1 | chairs | 16 | 16 | 95.46 | 57.81 | aligned |
+| imc2023_haiper | 2 | fountain | 7 | 7 | 0.13 | 0.12 | aligned |
+| imc2023_haiper | 3 | fountain | 10 | 10 | 0.11 | 0.23 | aligned |
+| imc2023_haiper | 4 | fountain | 6 | 6 | 0.16 | 0.25 | aligned |
+| noisy_subset | 2 | bike | 12 | 12 | 64.53 | 127.90 | aligned |
+| noisy_subset | 3 | chairs | 16 | 16 | 98.64 | 39.36 | aligned |
+| noisy_subset | 4 | fountain | 13 | 13 | 0.14 | 0.14 | aligned |
+| noisy_subset | 5 | fountain | 10 | 10 | 0.11 | 0.23 | aligned |
+| noisy_subset | 14 | stairs_split_2 | 18 | 10 | 77.28 | 53.61 | aligned |
+| noisy_subset | 15 | stairs_split_1 | 10 | 3 | 8.49 | 75.62 | aligned |
 
-| Subset | Ground-Truth Inlier Images | Evaluated Images | Evaluation Coverage (%) | Median Normalised Centre Error (%) | Median Rotation Error (°) |
-|---|---:|---:|---:|---:|---:|
-| stairs | 51 | 16 | 31.37 | 71.56 | 114.76 |
-| imc2023_haiper | 54 | 45 | 83.33 | 0.25 | 0.52 |
-| noisy_subset | 105 | 54 | 51.43 | 1.71 | 1.29 |
+| Subset | Ground-Truth Inlier Images | Registered | Evaluated | Evaluation Coverage (%) | Median Normalised Centre Error (%) | Median Rotation Error (°) |
+|---|---:|---:|---:|---:|---:|---:|
+| stairs | 51 | 25 | 17 | 33.33 | 56.99 | 137.59 |
+| imc2023_haiper | 54 | 51 | 51 | 94.44 | 6.99 | 13.40 |
+| noisy_subset | 105 | 79 | 64 | 60.95 | 59.14 | 39.40 |
 
-> **Note.** The pose evaluation files come from an earlier SfM run than the reconstruction table in 8.8.3. That run registered 140 images, so the evaluated image counts of some clusters do not match the registered counts above (for example *chairs*: 16 registered, 9 evaluated).
+**Why fewer images are evaluated than registered.** On `stairs`, 5 of the 25 registered images belong to the other staircase, and clusters 0 and 1 are skipped because they have only 1 and 2 comparable poses (25 → 17). On `imc2023_haiper` every registered image is evaluated. On `noisy_subset`, 8 of the 18 registered images of cluster 14 and 7 of the 10 of cluster 15 come from another scene (79 → 64).
 
 **Discussion**
 
-- The *fountain* clusters are reconstructed almost perfectly (median centre error ≤ 0.16%, rotation error ≤ 0.25°).
-- *bike* is usable but less accurate (about 33–34% centre error, 10–12° rotation error). *chairs* is accurate in one run (1.78%, 1.31°) and fails in the other (46.48%, 143.56°).
-- The `stairs` clusters fail: few images are registered and the rotation errors are above 110°, which matches the scene mixing in 8.7.
-- The subset medians are dominated by the fountain images and hide the bad clusters, so the per-cluster table is the better summary.
+- The four *fountain* clusters are almost perfect (median centre error ≤ 0.16%, rotation error ≤ 0.25°).
+- *bike* and *chairs* are registered almost completely, but their poses are poor (median rotation errors from 13.5° to 127.9°). The *bike* cluster has the same 15 images in both subsets but gives very different errors (28.40% / 13.47° vs. 64.53% / 127.90°), so the reconstruction of these scenes is not stable between runs.
+- The `stairs` clusters fail (rotation errors above 50°), which matches the scene mixing in 8.7. The low centre error of `noisy_subset` cluster 15 (8.49%) is based on only three aligned poses and says little.
+- The subset medians mix very good and very poor clusters, so the per-cluster table is the better summary.
 
 This is a local, alignment-based check and not the official Kaggle metric. The same correspondences are used for alignment and for measuring the error, so the numbers are optimistic.
 
@@ -575,3 +575,7 @@ The log is derived from the commit history of this repository.
 ## 12. Kaggle Submission History
 
 > **Pending.** The Kaggle late submission has not been made yet, so there is no public or private score so far. When it is made, the scores will be added here and the screenshot will be stored in [`submissions/`](submissions/). Until then, all results in this README are measured on the three validation subsets built from the training data.
+
+| Date | Notebook / Method | Public Score | Private Score | Screenshot |
+|---|---|---:|---:|---|
+| – | Final Assignment 2 pipeline (late submission) | pending | pending | – |
