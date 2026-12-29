@@ -558,7 +558,7 @@ Both notebooks are designed for **Google Colab**; Assignment 2 should use a **GP
 pip install -r requirements.txt
 ```
 
-Pinned versions: `kornia==0.9.2` (ALIKED, LightGlue), `pycolmap==4.2.1`, `opencv-python-headless==5.1.0.95`, `networkx==3.6.1`, `python-louvain==0.16`. On Colab, PyTorch with CUDA is preinstalled and is not reinstalled.
+Pinned versions: `kornia==0.9.2` (ALIKED, LightGlue), `pycolmap==4.2.1`, `networkx==3.6.1`, `python-louvain==0.16`. OpenCV (`opencv-python>=4.8`) and PyTorch with CUDA are preinstalled on Colab and are not reinstalled.
 
 **Data.** Download the competition data from Kaggle (the competition rules must be accepted first), for example with the Kaggle API:
 

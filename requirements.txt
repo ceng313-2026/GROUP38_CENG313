@@ -9,8 +9,9 @@ scikit-learn>=1.5
 matplotlib>=3.8
 Pillow>=10.0
 
-# Classical features (SIFT, ORB) and image I/O
-opencv-python-headless==5.1.0.95
+# Classical features (SIFT, ORB), image I/O and MAGSAC++ (cv2.USAC_MAGSAC)
+# OpenCV 4.x is preinstalled on Colab and is used as it is (not reinstalled).
+opencv-python>=4.8
 
 # Graph construction and Louvain community detection
 networkx==3.6.1
