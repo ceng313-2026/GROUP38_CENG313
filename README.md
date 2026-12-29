@@ -121,7 +121,7 @@ images
   -> SfM data preparation and COLMAP database integration       src/sfm.py
   -> Geometric verification and incremental reconstruction      src/sfm.py
   -> Predicted-cluster reconstruction and pose evaluation      src/sfm.py
-  -> Kaggle late submission                                     [pending]
+  -> submission.csv for the hidden test set (Kaggle notebook)   src/submission.py
 ```
 
 | Stage | Assignment 1 baseline | Assignment 2 pipeline |
@@ -487,6 +487,7 @@ GROUP38_CENG313/
 │   ├── retrieval.py                   # DINOv2 embeddings and top-k retrieval
 │   ├── outliers.py                    # Two-stage graph-based outlier pruning
 │   ├── sfm.py                         # SfM database, verification and reconstruction
+│   ├── submission.py                  # Kaggle submission.csv: build and check
 │   └── utils.py                       # Evaluation, comparison and plotting
 ├── figures/                           # Result plots of the final Colab run (used in this README)
 ├── data/                              # Not committed (Kaggle rules and file size)
@@ -543,6 +544,16 @@ The notebooks expect `train_labels.csv` and `train/<dataset>/` image folders in 
 4. Select *Runtime → Run all*. Result tables, figures and intermediate files are saved to `results/` and `experiments/` inside `DATA_DIR`. If `DATA_DIR` is read-only (for example a shared Drive folder with viewer rights), they are saved under `/content` instead, and the notebook still runs to the end.
 5. If `train_labels.csv` is not found, the notebook runs in **smoke-test mode** on synthetic images with a CPU fallback matcher; these outputs only confirm that the code runs and are not results.
 
+### 10.4 Kaggle Submission
+
+IMC 2025 is a code competition: the score comes from a Kaggle notebook that runs on the hidden test set with internet turned off and writes `submission.csv`. Section 12 of the Assignment 2 notebook contains the three cells for this, and the steps are listed at the end of that section:
+
+1. Run cell 12.1 once in a Kaggle notebook with internet on (`PREPARE_KAGGLE_ASSETS = True`) and save its output as the dataset `group38-imc2025-assets` (package wheels, model weights and the `src/` code).
+2. Paste cells 12.2 and 12.3 into a second Kaggle notebook, add the competition data and that dataset, select a T4 GPU, turn internet off and save a version.
+3. Submit the saved version with *Late Submission* on the competition page.
+
+In Colab the same cells only process the smallest public test dataset, to check the code and the file format.
+
 ## 11. Progress Log
 
 The log is derived from the commit history of this repository.
@@ -574,7 +585,7 @@ The log is derived from the commit history of this repository.
 
 ## 12. Kaggle Submission History
 
-> **Pending.** The Kaggle late submission has not been made yet, so there is no public or private score so far. When it is made, the scores will be added here and the screenshot will be stored in [`submissions/`](submissions/). Until then, all results in this README are measured on the three validation subsets built from the training data.
+> **Pending.** The Kaggle late submission has not been made yet, so there is no public or private score so far. When it is made (see [Section 10.4](#104-kaggle-submission)), the scores will be added here and the screenshot will be stored in [`submissions/`](submissions/). Until then, all results in this README are measured on the three validation subsets built from the training data.
 
 | Date | Notebook / Method | Public Score | Private Score | Screenshot |
 |---|---|---:|---:|---|
