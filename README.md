@@ -605,11 +605,11 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
+| 2026-12-29 | Umida Salyyeva | Audited the repository, verified the executed notebook outputs, and finalized the README result tables, figures and discussion. |
 | 2026-12-29 | Umida Salyyeva | Implemented the Kaggle `submission.csv` export (notebook Section 12, `src/submission.py`) and checked the file format against the sample submission in a local run on synthetic images. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Prepared offline Kaggle assets, pretrained model weights and Python 3.13-compatible package wheels. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Adapted the submission pipeline to the Kaggle environment and successfully generated submission.csv. |
 | 2026-12-30 | Şeyma Nur Dağdelen | Reviewed the first late submission attempt, investigated the scoring error and documented the submission workflow. |
-| 2026-12-30 | Umida Salyyeva | Audited the repository, verified the executed notebook outputs, and finalized the README result tables, figures and discussion. |
 | 2026-12-30 | Both | Final run on Colab; result tables, figures and discussion added to the README and the notebook |
 
 
