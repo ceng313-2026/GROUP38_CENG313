@@ -40,7 +40,7 @@ This project is based on the [Kaggle Image Matching Challenge 2025](https://www.
 | Name | Student ID | GitHub | Main Contribution |
 |---|---|---|---|
 | Şeyma Nur Dağdelen | 24118080036 | [@seyma26n](https://github.com/seyma26n) | Exploratory Data Analysis (EDA) |
-| Umida Salyyeva | 23118080411 | [@Umida0105](https://github.com/Umida0105) | Baseline Models and Evaluation |
+| Umida Salyyeva | 23118080411 | [@Umida0105](https://github.com/Umida0105) | Baseline Models, Evaluation Metrics, Core Matching Pipeline (ALIKED + LightGlue, MAGSAC++), Main Comparison & Kaggle Submission Export |
 
 ## 3. Dataset Summary
 
@@ -263,7 +263,7 @@ Downstream effect of k with 1024 px images, `min_inliers = 15` and two-stage pru
 - Compared with all pairs, Top-10 cuts the total runtime by 49.8% on `stairs`, 49.9% on `imc2023_haiper` and 70.7% on `noisy_subset`.
 - The weak point is candidate recall: at k = 10 only 35.5% of the true same-scene pairs of `stairs` are retrieved.
 
-See [dinov2_embedding_test.ipynb](dinov2_embedding_test.ipynb) for the unit and integration tests of the retrieval module.
+See [dinov2_embedding_test.ipynb](tests/dinov2_embedding_test.ipynb) for the unit and integration tests of the retrieval module.
 
 ### 8.5 Image Resolution Ablation (512 px vs. 1024 px)
 
@@ -304,7 +304,7 @@ Rejected images become single-image clusters; nothing is removed from the graph.
 
 **Discussion.** On `noisy_subset` the pruning detects all 10 outliers (4 before) without adding a false outlier or lowering recall. On the two clean subsets the clusters do not change. The extra cost is below 0.01 s. The thresholds were tuned on these same subsets, so the result still needs to be checked on unseen data.
 
-See [outlier_pruning_test.ipynb](outlier_pruning_test.ipynb) and [advanced_outlier_pruning_test.ipynb](advanced_outlier_pruning_test.ipynb) for the unit tests and earlier experiments.
+See [outlier_pruning_test.ipynb](tests/outlier_pruning_test.ipynb) and [advanced_outlier_pruning_test.ipynb](tests/advanced_outlier_pruning_test.ipynb) for the unit tests and earlier experiments.
 
 ### 8.7 Error Analysis
 
@@ -366,7 +366,7 @@ The test uses PyCOLMAP's built-in SIFT extraction and
 exhaustive matching. It validates the SfM infrastructure
 before integrating the custom matching pipeline.
 
-See [pycolmap_smoke_test.ipynb](pycolmap_smoke_test.ipynb)
+See [pycolmap_smoke_test.ipynb](tests/pycolmap_smoke_test.ipynb)
 for implementation details.
 
 #### 8.8.2 Custom SfM Integration Test
@@ -390,7 +390,7 @@ Although the SIFT baseline performed better on this
 scene, the experiment confirms that the custom matching
 pipeline is compatible with PyCOLMAP reconstruction.
 
-See [sfm_custom_matches_test.ipynb](sfm_custom_matches_test.ipynb)
+See [sfm_custom_matches_test.ipynb](tests/sfm_custom_matches_test.ipynb)
 for implementation details and validation tests.
 
 #### 8.8.3 Reconstruction of the Predicted Clusters
@@ -475,13 +475,13 @@ GROUP38_CENG313/
 ├── .gitignore                          # Excludes data/ and local artifacts
 ├── assignment1_eda_baseline.ipynb      # Assignment 1: EDA and baselines
 ├── assignment2_solution.ipynb          # Assignment 2: improved solution
-├── kaggle_submission.ipynb
+├── kaggle_submission.ipynb            # Kaggle notebook used for the late submission
 ├── tests/
 │   ├── advanced_outlier_pruning_test.ipynb # Real data pruning experiments
 │   ├── sfm_custom_matches_test.ipynb       # Custom SfM integration tests
 │   ├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
 │   ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
-│   ├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
+│   └── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Data loading and preprocessing
@@ -549,7 +549,8 @@ The notebooks expect `train_labels.csv` and `train/<dataset>/` image folders in 
 
 ### 10.4 Kaggle Submission
 
-The final submission pipeline is based on Section 12 of
+The Kaggle notebook used for the late submission is
+[`kaggle_submission.ipynb`](kaggle_submission.ipynb). The final submission pipeline is based on Section 12 of
 `assignment2_solution.ipynb` and the reusable functions in
 `src/submission.py`.
 
@@ -606,7 +607,7 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed 512 px vs. 1024 px resolution ablation on all three validation subsets and selected 1024 px based on clustering performance. |
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
-| 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
+| 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 155 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
 | 2026-12-29 | Umida Salyyeva | Audited the repository, verified the executed notebook outputs, and finalized the README result tables, figures and discussion. |
 | 2026-12-29 | Umida Salyyeva | Implemented the Kaggle `submission.csv` export (notebook Section 12, `src/submission.py`) and checked the file format against the sample submission in a local run on synthetic images. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Prepared offline Kaggle assets, pretrained model weights and Python 3.13-compatible package wheels. |
@@ -660,4 +661,4 @@ as official Kaggle leaderboard scores.
 
 ### 12.3 Submission Screenshot
 
-![First late submission attempt](submissions/kaggle_submission_v1_error.png)
+![First late submission attempt](submissions/kaggle_submission_v1_error.png.webp)
