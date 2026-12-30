@@ -613,6 +613,8 @@ The log is derived from the commit history of this repository.
 | 2026-12-29 | Şeyma Nur Dağdelen | Prepared offline Kaggle assets, pretrained model weights and Python 3.13-compatible package wheels. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Adapted the submission pipeline to the Kaggle environment and successfully generated submission.csv. |
 | 2026-12-30 | Şeyma Nur Dağdelen | Reviewed the first late submission attempt, investigated the scoring error and documented the submission workflow. |
+| 2026-12-30 | Şeyma Nur Dağdelen | Kaggle late submissions attempted; scoring errors documented. |
+| 2026-12-30 | Şeyma Nur Dağdelen | Local competition-style evaluation completed (score: 0.1176); results, notebook and screenshot added to the repository. |
 | 2026-12-30 | Both | Final run on Colab; result tables, figures and discussion added to the README and the notebook |
 
 
