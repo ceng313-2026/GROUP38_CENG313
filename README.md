@@ -544,15 +544,37 @@ The notebooks expect `train_labels.csv` and `train/<dataset>/` image folders in 
 4. Select *Runtime → Run all*. Result tables, figures and intermediate files are saved to `results/` and `experiments/` inside `DATA_DIR`. If `DATA_DIR` is read-only (for example a shared Drive folder with viewer rights), they are saved under `/content` instead, and the notebook still runs to the end.
 5. If `train_labels.csv` is not found, the notebook runs in **smoke-test mode** on synthetic images with a CPU fallback matcher; these outputs only confirm that the code runs and are not results.
 
+
 ### 10.4 Kaggle Submission
 
-IMC 2025 is a code competition: the score comes from a Kaggle notebook that runs on the hidden test set with internet turned off and writes `submission.csv`. Section 12 of the Assignment 2 notebook contains the three cells for this, and the steps are listed at the end of that section:
+The final submission pipeline is based on Section 12 of
+`assignment2_solution.ipynb` and the reusable functions in
+`src/submission.py`.
 
-1. Run cell 12.1 once in a Kaggle notebook with internet on (`PREPARE_KAGGLE_ASSETS = True`) and save its output as the dataset `group38-imc2025-assets` (package wheels, model weights and the `src/` code).
-2. Paste cells 12.2 and 12.3 into a second Kaggle notebook, add the competition data and that dataset, select a T4 GPU, turn internet off and save a version.
-3. Submit the saved version with *Late Submission* on the competition page.
+The Kaggle notebook uses the following input datasets:
 
-In Colab the same cells only process the smallest public test dataset, to check the code and the file format.
+| Dataset | Purpose |
+|---|---|
+| `group38-imc2025-assets` | Pretrained model weights, DINOv2 source files and offline package wheels |
+| `group38-imc2025-py313-wheels` | Python 3.13-compatible PyCOLMAP and Kornia-rs wheels |
+| `group38-imc2025-code` | Updated project source code, including the submission module |
+
+**Execution steps:**
+
+1. Create a Kaggle notebook linked to the Image Matching Challenge 2025 competition.
+2. Attach the three required input datasets.
+3. Select the GPU T4 x2 accelerator and disable internet access.
+4. Install the required packages from the offline wheels.
+5. Load DINOv2, ALIKED and LightGlue using the locally stored model weights.
+6. Run image retrieval, local feature matching, geometric verification,
+   graph clustering, outlier pruning and SfM reconstruction.
+7. Generate and validate `/kaggle/working/submission.csv`.
+8. Save the notebook using the Save & Run All option.
+9. Submit the saved notebook version through the Late Submission option.
+
+The submission pipeline preserves the required image IDs and CSV
+column structure from the competition's sample submission file.
+
 
 ## 11. Progress Log
 
@@ -581,12 +603,50 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
+| 2026-12-29 | Şeyma Nur Dağdelen | Prepared offline Kaggle assets, pretrained model weights and Python 3.13-compatible package wheels. |
+| 2026-12-29 | Şeyma Nur Dağdelen | Adapted the submission pipeline to the Kaggle environment and successfully generated submission.csv. |
+| 2026-12-30 | Şeyma Nur Dağdelen | Reviewed the first late submission attempt, investigated the scoring error and documented the submission workflow. |
 | 2026-12-30 | Both | Final run on Colab; result tables, figures and discussion added to the README and the notebook |
+
 
 ## 12. Kaggle Submission History
 
-> **Pending.** The Kaggle late submission has not been made yet, so there is no public or private score so far. When it is made (see [Section 10.4](#104-kaggle-submission)), the scores will be added here and the screenshot will be stored in [`submissions/`](submissions/). Until then, all results in this README are measured on the three validation subsets built from the training data.
+The final Assignment 2 pipeline was adapted to the Kaggle
+environment and executed using a GPU T4 x2 accelerator
+with internet access disabled.
 
-| Date | Notebook / Method | Public Score | Private Score | Screenshot |
-|---|---|---:|---:|---|
-| – | Final Assignment 2 pipeline (late submission) | pending | pending | – |
+### 12.1 Submission Validation
+
+The initial notebook execution successfully generated the
+submission.csv file.
+
+| Validation Item | Result |
+|---|---|
+| Sample submission rows | 1945 |
+| Datasets in sample submission | 13 |
+| Images available during the test run | 73 |
+| Duplicate dataset/image pairs | 0 |
+| CSV generation | Successful |
+| Kaggle notebook execution | Successful |
+
+Only the images accessible during the notebook test run
+were processed. This run was performed to validate the
+pipeline execution and submission file structure, not to
+measure the official competition score.
+
+### 12.2 Competition Submission Results
+
+| Notebook Version | Submission Status | Public Score | Private Score |
+|---|---|---|---|
+| Version 1 | Submission Scoring Error (after deadline) | N/A | N/A |
+
+Although the notebook execution completed successfully and
+the submission file was generated, the first late submission
+encountered a scoring error during the Kaggle evaluation stage.
+
+The exact cause of the scoring error was not provided by Kaggle.
+Therefore, no official competition score is currently available.
+
+The experimental results presented in Section 8 are based on
+the local validation subsets and should not be interpreted
+as official Kaggle leaderboard scores.
