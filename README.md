@@ -584,11 +584,13 @@ The log is derived from the commit history of this repository.
 |---|---|---|
 | 2026-11-07 | Şeyma Nur Dağdelen | Repository created |
 | 2026-11-09 | Şeyma Nur Dağdelen | Initial EDA and baseline analysis notebook |
-| 2026-11-09 | Umida Salyyeva | SIFT and ORB baselines, evaluation, and README; reusable code moved to `src/` |
+| 2026-11-09 | Umida Salyyeva | Implemented the SIFT + FLANN and ORB + BFMatcher baselines with weighted Louvain clustering. |
+| 2026-11-09 | Umida Salyyeva | Added the evaluation metrics, moved the reusable code into `src/` and wrote the initial README. |
 | 2026-11-13 | Şeyma Nur Dağdelen | Assignment 1 notebook updated in Google Colab |
-| 2026-12-16 | Umida Salyyeva | Repository aligned with the course layout; baseline evaluation on three validation subsets; pinned Colab GPU setup |
-| 2026-12-16 | Umida Salyyeva | ALIKED + LightGlue matching, MAGSAC++ verification, weighted adjacency clustering |
-| 2026-12-16 | Umida Salyyeva | Main comparison (Assignment 1 vs. Assignment 2) and `min_inliers` ablation |
+| 2026-12-16 | Umida Salyyeva | Aligned the repository with the course layout and set up the pinned Colab GPU environment. |
+| 2026-12-16 | Umida Salyyeva | Evaluated the Assignment 1 baselines on the three validation subsets. |
+| 2026-12-16 | Umida Salyyeva | Implemented ALIKED + LightGlue matching, MAGSAC++ verification and weighted adjacency clustering in `src/models.py`. |
+| 2026-12-16 | Umida Salyyeva | Ran the main comparison (Assignment 1 vs. Assignment 2) and the `min_inliers` ablation. |
 | 2026-12-17 | Şeyma Nur Dağdelen | Added build_noisy_subset and load_and_resize_image helper functions to src/data.py for outlier evaluation and aspect-ratio-preserving image resizing. |
 | 2026-12-23 | Şeyma Nur Dağdelen | Aligned noisy subset labels with the shared data schema, generated noisy_subset.csv containing 115 images, and verified the availability of all image files. |
 | 2026-12-25 | Şeyma Nur Dağdelen | Updated image resizing and integrated it with LocalFeatureMatcher. |
@@ -603,9 +605,11 @@ The log is derived from the commit history of this repository.
 | 2026-12-28 | Şeyma Nur Dağdelen | Completed the controlled before/after outlier pruning ablation on all three validation subsets using saved adjacency matrices, evaluated detection performance and runtime, and confirmed result consistency. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed graph-level, cluster-level, and visual error analysis on all three validation subsets and documented the remaining pipeline limitations. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Completed SfM reconstruction on predicted clusters across all three validation subsets, recovered 140 camera poses, and evaluated pose accuracy using Sim(3) alignment with ground-truth camera poses. |
+| 2026-12-29 | Umida Salyyeva | Implemented the Kaggle `submission.csv` export (notebook Section 12, `src/submission.py`) and checked the file format against the sample submission in a local run on synthetic images. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Prepared offline Kaggle assets, pretrained model weights and Python 3.13-compatible package wheels. |
 | 2026-12-29 | Şeyma Nur Dağdelen | Adapted the submission pipeline to the Kaggle environment and successfully generated submission.csv. |
 | 2026-12-30 | Şeyma Nur Dağdelen | Reviewed the first late submission attempt, investigated the scoring error and documented the submission workflow. |
+| 2026-12-30 | Umida Salyyeva | Audited the repository, verified the executed notebook outputs, and finalized the README result tables, figures and discussion. |
 | 2026-12-30 | Both | Final run on Colab; result tables, figures and discussion added to the README and the notebook |
 
 
