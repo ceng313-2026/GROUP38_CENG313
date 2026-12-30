@@ -662,3 +662,36 @@ as official Kaggle leaderboard scores.
 ### 12.3 Submission Screenshot
 
 ![First late submission attempt](submissions/kaggle_submission_v1_error.png.webp)
+
+
+### 12.4 Local Competition-Style Evaluation
+
+Since the Kaggle late submissions returned scoring errors,
+an alternative local evaluation was performed using the
+saved SfM reconstructions, ground-truth camera poses,
+and scene-specific competition thresholds.
+
+The evaluation approximates the competition metric by
+combining camera-center mAA and clustering precision
+using their harmonic mean.
+
+| Subset | Images | Registered | mAA | Clustering Precision | Local Score |
+|---|---:|---:|---:|---:|---:|
+| stairs | 51 | 22 | 0.0000 | 0.9259 | 0.0000 |
+| imc2023_haiper | 54 | 45 | 0.1333 | 1.0000 | 0.2353 |
+| noisy_subset | 115 | 73 | 0.1019 | 0.7660 | 0.1798 |
+
+**Mean Clean-Subset Local Score: 0.1176**
+
+The imc2023_haiper subset achieved the highest local score.
+The stairs subset remained challenging, particularly
+in camera pose estimation.
+
+The noisy subset was evaluated separately because it
+contains images from both original validation subsets.
+
+These results represent an approximate local validation
+metric, not an official Kaggle leaderboard score.
+The validation subsets were also used during development
+and therefore do not constitute an independent held-out
+test set.
