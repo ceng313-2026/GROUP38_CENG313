@@ -39,7 +39,7 @@ This project is based on the [Kaggle Image Matching Challenge 2025](https://www.
 
 | Name | Student ID | GitHub | Main Contribution |
 |---|---|---|---|
-| Şeyma Nur Dağdelen | 24118080036 | [@seyma26n](https://github.com/seyma26n) | Exploratory Data Analysis (EDA) |
+| Şeyma Nur Dağdelen | 24118080036 | [@seyma26n](https://github.com/seyma26n) | Exploratory Data Analysis (EDA), DINOv2 Global Retrieval, Top-k Candidate Selection, Two-Stage Outlier Pruning, SfM Integration, Camera Pose Evaluation, Ablation Experiments, Error Analysis and Kaggle Submission Testing. |
 | Umida Salyyeva | 23118080411 | [@Umida0105](https://github.com/Umida0105) | Baseline Models, Evaluation Metrics, Core Matching Pipeline (ALIKED + LightGlue, MAGSAC++), Main Comparison & Kaggle Submission Export |
 
 ## 3. Dataset Summary
