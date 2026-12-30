@@ -475,11 +475,13 @@ GROUP38_CENG313/
 ├── .gitignore                          # Excludes data/ and local artifacts
 ├── assignment1_eda_baseline.ipynb      # Assignment 1: EDA and baselines
 ├── assignment2_solution.ipynb          # Assignment 2: improved solution
-├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
-├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
-├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
-├── advanced_outlier_pruning_test.ipynb # Real data pruning experiments
-├── sfm_custom_matches_test.ipynb       # Custom SfM integration tests
+├── kaggle_submission.ipynb
+├── tests/
+│   ├── advanced_outlier_pruning_test.ipynb # Real data pruning experiments
+│   ├── sfm_custom_matches_test.ipynb       # Custom SfM integration tests
+│   ├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
+│   ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
+│   ├── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Data loading and preprocessing
