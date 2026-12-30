@@ -358,9 +358,9 @@ reconstruction infrastructure.
 | Total Images | 15 |
 | Registered Images | 15 |
 | Registration Rate | 100% |
-| 3D Points | 1046 |
-| Mean Track Length | 3.25048 |
-| Mean Reprojection Error | 0.680491 px |
+| 3D Points | 1048 |
+| Mean Track Length | 3.24905 |
+| Mean Reprojection Error | 0.677317 px |
 
 The test uses PyCOLMAP's built-in SIFT extraction and
 exhaustive matching. It validates the SfM infrastructure
@@ -482,6 +482,7 @@ GROUP38_CENG313/
 │   ├── outlier_pruning_test.ipynb          # Synthetic graph pruning tests
 │   ├── pycolmap_smoke_test.ipynb           # Preliminary SfM infrastructure test
 │   └── dinov2_embedding_test.ipynb         # Global retrieval unit and integration tests
+│   ├── local_competition_evaluation.ipynb  # Local competition-style evaluation
 ├── src/
 │   ├── __init__.py
 │   ├── data.py                        # Data loading and preprocessing
@@ -648,9 +649,10 @@ measure the official competition score.
 | Notebook Version | Submission Status | Public Score | Private Score |
 |---|---|---|---|
 | Version 1 | Submission Scoring Error (after deadline) | N/A | N/A |
+| Version 2 | Submission Scoring Error (after deadline) | N/A | N/A |
 
 Although the notebook execution completed successfully and
-the submission file was generated, the first late submission
+the submission file was generated, the first and second late submission
 encountered a scoring error during the Kaggle evaluation stage.
 
 The exact cause of the scoring error was not provided by Kaggle.
@@ -683,6 +685,11 @@ using their harmonic mean.
 | imc2023_haiper | 54 | 45 | 0.1333 | 1.0000 | 0.2353 |
 | noisy_subset | 115 | 73 | 0.1019 | 0.7660 | 0.1798 |
 
+The local competition-style evaluation uses the saved
+reconstructions from an earlier SfM run with 140 registered
+camera poses, whereas Section 8.8.3 reports the final
+Colab run with 155 registered camera poses.
+
 **Mean Clean-Subset Local Score: 0.1176**
 
 The imc2023_haiper subset achieved the highest local score.
@@ -697,3 +704,7 @@ metric, not an official Kaggle leaderboard score.
 The validation subsets were also used during development
 and therefore do not constitute an independent held-out
 test set.
+
+[Local Evaluation Notebook](tests/local_competition_evaluation.ipynb)
+
+![Local Evaluation Results](submissions/local_evaluation_results.png)
