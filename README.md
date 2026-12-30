@@ -650,3 +650,8 @@ Therefore, no official competition score is currently available.
 The experimental results presented in Section 8 are based on
 the local validation subsets and should not be interpreted
 as official Kaggle leaderboard scores.
+
+
+### 12.3 Submission Screenshot
+
+![First late submission attempt](submissions/kaggle_submission_v1_error.png)
